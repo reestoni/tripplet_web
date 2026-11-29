@@ -4,6 +4,7 @@
 #   .\update.ps1 -Instance prod -Release tripplet-web_20261114-1530_abc1234   # same release as tested on "test"
 #   .\update.ps1 -Instance prod -Rollback                                     # back to the previous release
 #   .\update.ps1 -List                                                        # releases + what each instance runs
+#   .\update.ps1                     # no arguments (C:\TrippleTWeb\Update.cmd): the only instance, newest ZIP in C:\TrippleTWeb\drop
 #
 # Releases are kept side by side in C:\TrippleTWeb\releases (an instance only points at one via current.txt),
 # so switching and going back take seconds. Users only notice a restart of about 10-20 s.
@@ -33,10 +34,25 @@ if ($List) {
   Get-ChildItem "$Root\instances" -Directory | ForEach-Object { Write-Host ("instance {0,-6} -> {1}" -f $_.Name, (Current $_.Name)) -ForegroundColor Cyan }
   return
 }
-if (-not $Instance) { throw "-Instance is required." }
+if (-not $Instance) {
+  $all = @(Get-ChildItem "$Root\instances" -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+  if ($all.Count -eq 1) { $Instance = $all[0] } else { throw "-Instance is required (installed: $($all -join ', '))." }
+}
 $inst = "$Root\instances\$Instance"
 if (-not (Test-Path "$inst\web.env")) { throw "Instance $Instance is not installed (run install.ps1)." }
 $prev = Current $Instance
+
+# no release given (Update.cmd): the newest ZIP in the drop folder
+if (-not $Rollback -and -not $Zip -and -not $Release) {
+  $newest = Get-ChildItem "$Root\drop" -Filter "tripplet-web_*.zip" -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+  if (-not $newest) { throw "Keine Release-ZIP in $Root\drop - zuerst die neue ZIP dorthin kopieren." }
+  if ($newest.BaseName -eq $prev) {
+    Write-Host "$Instance hat $($newest.BaseName) schon installiert - nichts zu tun." -ForegroundColor Green
+    return
+  }
+  Write-Host "Neueste ZIP: $($newest.Name)  (jetzt installiert: $prev)" -ForegroundColor Cyan
+  $Zip = $newest.FullName
+}
 
 # which release?
 if ($Rollback) {

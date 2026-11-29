@@ -69,4 +69,5 @@ Compress-Archive -Path "$tmp\*" -DestinationPath $zip -CompressionLevel Optimal
 Remove-Item -Recurse -Force $tmp
 Write-Host ""
 Write-Host "Release: $zip" -ForegroundColor Green
-Write-Host "On the VM:  C:\TrippleTWeb\scripts\update.ps1 -Instance test -Zip `"$zip`""
+Write-Host "Auf die VM: ZIP nach C:\TrippleTWeb\drop kopieren, dann Doppelklick auf C:\TrippleTWeb\Update.cmd"
+Write-Host "(Erstinstallation: deploy\make_setup.ps1 -Zip `"$zip`")"

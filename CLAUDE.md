@@ -57,6 +57,13 @@ Umgebungsvariable + Lesen/Schreiben fürs Dienstkonto). Freischalten von dev/pro
   dev-DB); `prod` weiterhin nur mit `TRIPPLET_WEB_ALLOW_PROD=1` - `deploy/server/install.ps1` schreibt den Schalter und
   `TRIPPLET_WEB_AUTO_ANALYSE=1` für die Instanz `prod` selbst in die `web.env`. Anleitung für den Nutzer: `deploy/install_guide.html`
   (als Artifact veröffentlicht, Schritt-für-Schritt mit Lageplan) neben `DEPLOY.md`.
+  **Direkt prod, keine Test-Instanz** (Nutzerentscheid 2026-11-29; am Anfang nur der Nutzer, dann schrittweise). Ziel: möglichst
+  wenige Handgriffe. Erstinstallation = `deploy/make_setup.ps1` (PC: Release + Setup-Ordner mit Schlüsseln, nssm/caddy aus
+  `C:\python\tripplet_releases\tools`) -> Ordner auf die VM -> `Setup.cmd` (`deploy/server/setup.ps1`: prüft alles auf einmal,
+  `-CheckOnly`, fragt nur Adresse + Dienstkonto, verschiebt die Schlüssel, ruft `install.ps1 -Instance prod`, schreibt Caddyfile +
+  Dienst, Firewall, Schlusstest, legt `Update.cmd`/`Rollback.cmd` an; idempotent; Skripte nur ASCII, weil PS 5.1 ohne BOM ANSI liest).
+  Updates: ZIP nach `C:\TrippleTWeb\drop`, `Update.cmd` (= `update.ps1` ohne Argumente: einzige Instanz, neueste ZIP).
+  `start_prod.ps1` analysiert TDMS seit 2026-11-29 nur noch mit `-AutoAnalyse` (sonst doppelt mit dem Server).
 - **Logik wird NICHT kopiert.** Das Backend importiert `db/` und die Qt-freien
   Logik-Module direkt aus `tripplet_project` (`TRIPPLET_CORE_PATH`, Default
   `C:\python\tripplet_project`). Steckt benötigte Logik noch in einem Qt-Screen, wird sie

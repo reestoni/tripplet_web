@@ -135,7 +135,7 @@ td code{white-space:nowrap}
   <div>
     <div class="eyebrow">TrippleT Web · Anleitung</div>
     <h1>TrippleT Web auf der Server-VM installieren</h1>
-    <p class="lead">Schritt für Schritt, für das erste Mal. Der Plan oben zeigt in jedem Schritt, <b>wo</b> du gerade arbeitest und <b>was</b> wohin geht. Häkchen und aktueller Schritt bleiben in diesem Browser gespeichert.</p>
+    <p class="lead">Einmal einrichten in 4 Schritten, danach jede neue Version mit einem Doppelklick. Die meiste Arbeit machen Skripte. Der Plan oben zeigt in jedem Schritt, <b>wo</b> du gerade arbeitest. Häkchen und aktueller Schritt bleiben in diesem Browser gespeichert.</p>
   </div>
   <div class="progress"><small id="progtxt">0 von 0 erledigt</small><div class="bar"><i id="progbar"></i></div></div>
 </header>
@@ -145,43 +145,37 @@ td code{white-space:nowrap}
   <main>
     <div class="mapcard" aria-hidden="true">
       <svg id="map" viewBox="0 0 760 290">
-        <!-- Verbindungen -->
         <path id="p-zip"  class="flow" d="M200 70 C 240 70, 250 92, 300 92"/>
         <path id="p-key"  class="flow" d="M200 110 C 245 110, 250 236, 300 236"/>
         <path id="p-claude" class="flow" d="M110 18 L110 34"/>
         <path id="p-web"  class="flow" d="M200 220 C 240 220, 250 140, 300 140"/>
-        <path id="p-proxy" class="flow" d="M398 150 L398 168"/>
+        <path id="p-proxy" class="flow" d="M400 150 L400 168"/>
         <path id="p-db"   class="flow" d="M500 100 C 540 100, 540 70, 580 70"/>
         <path id="p-fs"   class="flow" d="M500 200 C 540 200, 540 220, 580 220"/>
-        <!-- PC -->
         <g class="node" id="n-pc"><rect x="20" y="34" width="180" height="104" rx="10"/>
           <text class="t" x="34" y="58">Dein PC</text>
           <text class="s" x="34" y="78">C:\python\tripplet_web</text>
-          <text class="s" x="34" y="94">C:\python\tripplet_project</text>
-          <text class="s" x="34" y="110">C:\python\tripplet_releases</text>
-          <text x="34" y="128">baut das Release-ZIP</text></g>
+          <text class="s" x="34" y="94">C:\python\tripplet_releases</text>
+          <text class="s" x="34" y="110">  \TrippleT-Setup</text>
+          <text x="34" y="128">baut ZIP und Setup-Ordner</text></g>
         <g class="node" id="n-claude"><rect x="40" y="2" width="140" height="18" rx="9"/><text x="58" y="15">Claude (Code ändern)</text></g>
-        <!-- Browser -->
         <g class="node" id="n-browser"><rect x="20" y="180" width="180" height="80" rx="10"/>
           <text class="t" x="34" y="204">Browser</text>
-          <text x="34" y="222">du + Testpersonen</text>
-          <text class="s" x="34" y="242">https://tripplet-test…</text></g>
-        <!-- VM -->
+          <text x="34" y="222">zuerst nur du</text>
+          <text class="s" x="34" y="242">https://tripplet…</text></g>
         <g class="node" id="n-vm"><rect x="300" y="34" width="200" height="236" rx="12"/>
           <text class="t" x="314" y="58">Server-VM (Windows)</text>
           <text class="s" x="314" y="76">C:\TrippleTWeb\</text></g>
-        <g class="chip" id="c-tools"><rect x="314" y="84" width="172" height="20" rx="5"/><text x="322" y="98">tools\ Python nssm caddy</text></g>
+        <g class="chip" id="c-tools"><rect x="314" y="84" width="172" height="20" rx="5"/><text x="322" y="98">Setup.cmd / Update.cmd</text></g>
         <g class="chip" id="c-caddy"><rect x="314" y="128" width="172" height="20" rx="5"/><text x="322" y="142">Caddy  :443  HTTPS</text></g>
-        <g class="chip" id="c-test"><rect x="314" y="170" width="84" height="20" rx="5"/><text x="320" y="184">test :8100</text></g>
-        <g class="chip" id="c-prod"><rect x="402" y="170" width="84" height="20" rx="5"/><text x="408" y="184">prod :8000</text></g>
-        <g class="chip" id="c-env"><rect x="314" y="196" width="172" height="20" rx="5"/><text x="322" y="210">web.env (Einstellungen)</text></g>
+        <g class="chip" id="c-prod"><rect x="314" y="170" width="172" height="20" rx="5"/><text x="322" y="184">TrippleT prod  :8000</text></g>
+        <g class="chip" id="c-env"><rect x="314" y="196" width="172" height="20" rx="5"/><text x="322" y="210">drop\ (neue ZIPs)</text></g>
         <g class="chip" id="c-keys"><rect x="314" y="226" width="172" height="20" rx="5"/><text x="322" y="240">ProgramData\TrippleT\</text></g>
         <text x="314" y="120" style="font:600 10px var(--f-body);fill:var(--muted);letter-spacing:.1em">VON AUSSEN NUR HIER ↓</text>
-        <!-- DB / Fileserver -->
         <g class="node" id="n-db"><rect x="580" y="34" width="160" height="80" rx="10"/>
-          <text class="t" x="594" y="58">MySQL</text>
+          <text class="t" x="594" y="58">MySQL prod</text>
           <text class="s" x="594" y="78">10.50.212.60:3306</text>
-          <text x="594" y="98">dev / prod</text></g>
+          <text x="594" y="98">echte Daten</text></g>
         <g class="node" id="n-fs"><rect x="580" y="180" width="160" height="80" rx="10"/>
           <text class="t" x="594" y="204">Fileserver H:</text>
           <text class="s" x="594" y="222">\\heb-fil-003\</text>
@@ -193,376 +187,202 @@ td code{white-space:nowrap}
 
     <!-- ============ 0 ÜBERBLICK ============ -->
     <section class="step" data-title="Worum es geht" data-where="Lesen" data-group="Verstehen"
-      data-nodes="pc,vm,db,fs,browser" data-chips="caddy,test,prod" data-flows="zip:ZIP,web:https,db:SQL,fs:Dateien,proxy:">
-      <div class="stephead"><span class="badge">Überblick</span><span class="time">5 Min. lesen</span></div>
-      <h2>Was am Ende läuft und wie die Teile zusammenhängen</h2>
-      <p>Heute startest du TrippleT Web auf deinem PC mit <code>start_dev.ps1</code>. Nur du siehst es. Auf der <b>Server-VM</b> läuft dasselbe Programm dauernd im Hintergrund, und alle im Firmennetz öffnen es im Browser, ohne etwas zu installieren.</p>
-      <p>So kommt das Programm dorthin, einfach gesagt: Dein PC packt den fertigen Stand in <b>eine ZIP-Datei</b>. Diese ZIP kopierst du auf die VM, und ein Skript installiert sie dort. Die zwei <b>.enc-Dateien</b> (Schlüssel zur Datenbank) kopierst du <b>einmal</b> von Hand dazu. Sie sind absichtlich nie in der ZIP.</p>
-
+      data-nodes="pc,vm,db,fs,browser" data-chips="caddy,prod" data-flows="zip:ZIP,web:https,proxy:,db:SQL,fs:Dateien">
+      <div class="stephead"><span class="badge">Überblick</span><span class="time">3 Min. lesen</span></div>
+      <h2>Was du am Ende hast</h2>
+      <p>Heute startest du TrippleT Web auf deinem Laptop mit <code>start_prod.ps1</code>. Nur du siehst es. Auf der <b>Server-VM</b> läuft dasselbe Programm dauernd, gegen die echte Datenbank. Wer die Adresse kennt, öffnet es im Browser, ohne etwas zu installieren. Am Anfang gibst du sie niemandem, später nach und nach.</p>
+      <h3>Was du selbst tun musst</h3>
+      <div class="tbl"><table>
+        <tr><th></th><th>Einmal</th><th>Bei jeder neuen Version</th></tr>
+        <tr><td><b>IT</b></td><td>VM, Konto, Rechte, Adresse, Zertifikat bestellen</td><td>–</td></tr>
+        <tr><td><b>Dein PC</b></td><td>1 Befehl: Setup-Ordner erstellen</td><td>1 Befehl: ZIP bauen</td></tr>
+        <tr><td><b>VM</b></td><td>Ordner hinüberkopieren, <code>Setup.cmd</code> doppelklicken, 2 Fragen beantworten</td><td>ZIP in <code>drop</code> kopieren, <code>Update.cmd</code> doppelklicken</td></tr>
+      </table></div>
+      <p>Alles andere machen die Skripte: Ordner anlegen, Schlüssel sicher ablegen, Python-Pakete laden, Dienste einrichten, HTTPS, Firewall und am Schluss prüfen, ob alles antwortet.</p>
       <div class="gloss">
-        <div><b>VM</b>Ein Windows-Server als «virtueller Computer» im Rechenzentrum. Du arbeitest per Remotedesktop darauf, wie auf einem zweiten PC.</div>
-        <div><b>Release-ZIP</b>Der committete Stand beider Repos plus das gebaute Frontend, z. B. <code>tripplet-web_20261129-1430_74879e5.zip</code>. Name = Datum, Uhrzeit, Commit.</div>
-        <div><b>Instanz «test» / «prod»</b>Zwei Kopien auf derselben VM. <b>test</b> nutzt die dev-Datenbank (zum Ausprobieren), <b>prod</b> die echte. Jede ist ein eigener Windows-Dienst.</div>
-        <div><b>Dienst</b>Ein Programm, das Windows selbst startet, auch nach einem Neustart und ohne dass jemand angemeldet ist. Hier: <code>TrippleTWeb-test</code>.</div>
-        <div><b>Caddy</b>Der «Türsteher» für HTTPS. Er nimmt die Browser-Anfragen auf Port 443 verschlüsselt an und reicht sie intern an den Dienst weiter.</div>
-        <div><b>.enc-Dateien</b><code>secrets.enc</code> ist der Schlüssel, <code>db_secrets.enc</code> die damit verschlüsselten DB-Zugänge (dev, dev_local, prod). Nur zusammen nützlich.</div>
-        <div><b>web.env</b>Eine Textdatei pro Instanz mit Einstellungen: welche DB, welcher Port, wo H: liegt.</div>
-        <div><b>Dienstkonto</b>Ein Windows-Konto nur für den Dienst, z. B. <code>HEB\svc-tripplet</code>. Mit seinen Rechten liest und schreibt TrippleT auf H:.</div>
+        <div><b>VM</b>Ein Windows-Server im Rechenzentrum. Du arbeitest per Remotedesktop darauf wie auf einem zweiten PC.</div>
+        <div><b>Release-ZIP</b>Der committete Stand plus gebautes Frontend, z. B. <code>tripplet-web_20261129-1430_74879e5.zip</code> (Datum, Uhrzeit, Commit). Ohne Passwörter.</div>
+        <div><b>Setup-Ordner</b>Alles für die Erstinstallation in einem Ordner: ZIP, Skripte, die zwei Schlüssel, zwei Hilfsprogramme, Zertifikat.</div>
+        <div><b>Schlüssel (.enc)</b><code>secrets.enc</code> + <code>db_secrets.enc</code> = die verschlüsselten DB-Zugänge. Das Setup legt sie geschützt ab.</div>
+        <div><b>Dienst</b>Ein Programm, das Windows selbst startet, auch nach einem Neustart. Hier: <code>TrippleTWeb-prod</code> und <code>Caddy</code>.</div>
+        <div><b>Caddy</b>Der «Türsteher» für HTTPS. Er nimmt die Browser-Anfragen verschlüsselt an und reicht sie an TrippleT weiter.</div>
       </div>
-
-      <h3>Die Reihenfolge in einem Satz</h3>
-      <p>IT stellt die VM bereit → Claude schaltet die Datenbank «dev» für den Server frei → du baust das ZIP → du richtest die VM ein und kopierst ZIP und Schlüssel → du installierst die Test-Instanz → HTTPS mit Caddy → du testest → später dasselbe für prod.</p>
-      <div class="note"><b>Wie lange?</b><p>Wenn die IT alles geliefert hat: etwa 1½ bis 2 Stunden für die Test-Instanz. Jede spätere neue Version dauert dann nur noch 5 Minuten.</p></div>
     </section>
 
     <!-- ============ 1 IT ============ -->
-    <section class="step" data-title="Bei der IT bestellen" data-where="IT" data-group="Vorbereiten"
-      data-nodes="vm,db,fs" data-chips="tools,caddy" data-flows="db:Firewall,fs:Rechte">
-      <div class="stephead"><span class="badge it">IT</span><span class="time">einmalig · Vorlauf einplanen</span></div>
+    <section class="step" data-title="Bei der IT bestellen" data-where="IT" data-group="Einmal einrichten"
+      data-nodes="vm,db,fs" data-chips="" data-flows="db:Firewall,fs:Rechte">
+      <div class="stephead"><span class="badge it">IT</span><span class="time">einmal · Vorlauf einplanen</span></div>
       <h2>Was die IT dir liefern muss</h2>
-      <p>Ohne diese Punkte geht es nicht weiter. Hake sie ab, sobald du sie hast.</p>
       <div class="tbl"><table>
-        <tr><th>Was</th><th>Genau</th><th>Wofür</th></tr>
-        <tr><td><b>VM</b></td><td>Windows Server 2022, 4 Kerne, 16 GB RAM, 100 GB Platte; <b>du</b> mit Admin-Rechten und Remotedesktop-Zugang</td><td>Darauf läuft alles</td></tr>
-        <tr><td><b>Dienstkonto</b></td><td>z. B. <code>HEB\svc-tripplet</code> mit Passwort, das nicht abläuft, und dem Recht «Als Dienst anmelden» auf der VM</td><td>Unter diesem Konto läuft TrippleT</td></tr>
-        <tr><td><b>Rechte auf H:</b></td><td>Lesen + Schreiben: <code>\\heb-fil-003\heberlein\Technik\TrippleT</code><br>Lesen: <code>…\TrippleT\YarnScopeTDMS</code>, <code>…\TrippleT\ATYtdms</code>, <code>\\heb-fil-003\heberlein\Technik\YarnScope\models</code></td><td>Anhänge, Bilder, Düsendateien, YarnScope</td></tr>
-        <tr><td><b>Firewall</b></td><td>VM → <code>10.50.212.60:3306</code> (MySQL) · Firmennetz → VM Port <code>443</code></td><td>DB-Zugriff und Browser</td></tr>
-        <tr><td><b>DNS-Name</b></td><td>z. B. <code>tripplet-test.heberlein.local</code> (später auch <code>tripplet.heberlein.local</code>) zeigt auf die VM</td><td>Adresse im Browser</td></tr>
-        <tr><td><b>Zertifikat</b></td><td>Von der Firmen-CA für genau diesen Namen, als <b>zwei PEM-Dateien</b>: <code>.crt</code> und <code>.key</code></td><td>HTTPS ohne Warnung</td></tr>
-        <tr><td><b>Internet für Python-Pakete</b></td><td>Zugriff auf pypi.org (oder eine Proxy-Adresse), beim Installieren und bei Updates</td><td>Pakete wie FastAPI</td></tr>
+        <tr><th>Was</th><th>Genau</th></tr>
+        <tr><td><b>VM</b></td><td>Windows Server 2022, 4 Kerne, 16 GB RAM, 100 GB Platte; du mit Admin-Rechten und Remotedesktop</td></tr>
+        <tr><td><b>Python 3.12</b></td><td>64 bit, <b>für alle Benutzer</b> installiert (Ordner <code>C:\Program Files\Python312</code>)</td></tr>
+        <tr><td><b>Dienstkonto</b></td><td>z. B. <code>HEB\svc-tripplet</code>, Passwort läuft nicht ab, Recht «Als Dienst anmelden»</td></tr>
+        <tr><td><b>Rechte auf H:</b></td><td>Lesen + Schreiben: <code>\\heb-fil-003\heberlein\Technik\TrippleT</code> · Lesen: <code>\\heb-fil-003\heberlein\Technik\YarnScope\models</code></td></tr>
+        <tr><td><b>Firewall</b></td><td>VM → <code>10.50.212.60:3306</code> · Firmennetz → VM Port <code>443</code></td></tr>
+        <tr><td><b>Adresse + Zertifikat</b></td><td>Ein DNS-Name, z. B. <code>tripplet.heberlein.local</code>, und ein Zertifikat der Firmen-CA dafür als <b>.crt + .key</b></td></tr>
+        <tr><td><b>Internet</b></td><td>VM darf auf pypi.org (Python-Pakete), oder Proxy-Adresse</td></tr>
       </table></div>
-      <div class="ex"><b>Beispiel-Namen</b><p>In dieser Anleitung stehen <code>HEB\svc-tripplet</code> und <code>tripplet-test.heberlein.local</code> als Beispiele. Nimm überall die Namen, die die IT dir wirklich gibt.</p></div>
-
-      <h3>Mustertext für die Anfrage</h3>
+      <h3>Mustertext</h3>
       <div class="cmd"><div class="lbl">Text zum Kopieren</div><pre>Hallo IT-Team
 
-Für die Web-Version von TrippleT (läuft nur im Firmennetz) brauche ich bitte:
+Für die Web-Version von TrippleT (nur im Firmennetz) brauche ich bitte:
 
 1. Eine Windows-Server-2022-VM (4 Kerne, 16 GB RAM, 100 GB Platte),
    ich als lokaler Administrator mit Remotedesktop-Zugang.
-2. Ein Dienstkonto (z. B. HEB\svc-tripplet), Passwort läuft nicht ab,
+2. Darauf Python 3.12 (64 bit), installiert für alle Benutzer.
+3. Ein Dienstkonto (z. B. HEB\svc-tripplet), Passwort läuft nicht ab,
    Recht "Als Dienst anmelden" auf der VM.
-3. Für dieses Konto:
+4. Für dieses Konto:
    - Lesen + Schreiben: \\heb-fil-003\heberlein\Technik\TrippleT
    - Lesen: \\heb-fil-003\heberlein\Technik\YarnScope\models
-4. Firewall: VM -> 10.50.212.60 Port 3306 (MySQL),
+5. Firewall: VM -> 10.50.212.60 Port 3306 (MySQL),
    Firmennetz -> VM Port 443 (HTTPS).
-5. DNS-Namen tripplet-test und später tripplet auf die VM,
-   je ein Zertifikat der Firmen-CA als PEM (.crt + .key).
-6. Zugriff der VM auf pypi.org (Python-Pakete) oder die Proxy-Adresse.
+6. Einen DNS-Namen (z. B. tripplet) auf die VM und ein Zertifikat
+   der Firmen-CA dafür als PEM (.crt + .key).
+7. Zugriff der VM auf pypi.org (Python-Pakete) oder die Proxy-Adresse.
 
 Danke und Gruss
 [Dein Name]</pre><button type="button">Kopieren</button></div>
+      <div class="ex"><b>Beispiel-Namen</b><p><code>HEB\svc-tripplet</code> und <code>tripplet.heberlein.local</code> sind Beispiele. Das Setup fragt dich nach den echten Namen der IT.</p></div>
     </section>
 
-    <!-- ============ 2 CLAUDE ============ -->
-    <section class="step" data-title="Server-Betrieb freischalten" data-where="Claude · dein PC" data-group="Vorbereiten"
-      data-nodes="claude,pc" data-chips="" data-flows="claude:">
-      <div class="stephead"><span class="badge claude">Claude</span><span class="time">erledigt am 29.11.2026</span></div>
-      <h2>Die Startsperre für den Server lösen</h2>
-      <div class="note"><b>✔ Schon erledigt</b><p>Am 29.11.2026 freigeschaltet, committet und gepusht. Du kannst direkt mit Schritt 3 weitermachen. Der Rest dieses Schritts erklärt nur, was geändert wurde.</p></div>
-      <p>Zum Schutz startet TrippleT Web heute <b>nur</b> mit deiner lokalen Datenbank <code>dev_local</code>. Mit «dev» (die Test-Instanz) würde der Dienst auf der VM sofort mit dieser Meldung abbrechen:</p>
-      <div class="cmd out"><div class="lbl">So sähe der Fehler im Log aus</div><pre>RuntimeError: TRIPPLET_MODE='dev' is not allowed for the web app (allowed: ['dev_local'])</pre></div>
-      <p>Darum musste das <b>vor</b> dem Bauen des ZIPs geändert werden.</p>
-      <p>Geändert wurde:</p>
-      <ol class="do">
-        <li><div><code>backend/app/core.py</code>: «dev» wird erlaubt. «prod» bleibt nur mit dem zweiten Schalter <code>TRIPPLET_WEB_ALLOW_PROD=1</code> erlaubt, damit ein Tippfehler nie die echte DB trifft.</div></li>
-        <li><div>Das Installationsskript schreibt diesen Schalter für die Instanz «prod» gleich selbst in die <code>web.env</code>.</div></li>
-        <li><div>Danach committe und pushe ich, damit beide Repos sauber sind.</div></li>
-      </ol>
-      <div class="note"><b>Warum ich nicht einfach selbst?</b><p>Die Regel im Projekt sagt: Freigabe für dev/prod nur auf deine ausdrückliche Anweisung. Darum dieser eigene Schritt.</p></div>
-    </section>
-
-    <!-- ============ 3 BUILD ============ -->
-    <section class="step" data-title="Release-ZIP bauen" data-where="dein PC" data-group="Vorbereiten"
+    <!-- ============ 2 PC ============ -->
+    <section class="step" data-title="Setup-Ordner erstellen" data-where="dein PC" data-group="Einmal einrichten"
       data-nodes="pc" data-chips="" data-flows="">
-      <div class="stephead"><span class="badge">Dein PC</span><span class="time">ca. 5–10 Min. (Tests laufen)</span></div>
-      <h2>Den fertigen Stand in eine ZIP packen</h2>
+      <div class="stephead"><span class="badge">Dein PC</span><span class="time">ca. 10 Min. (Tests laufen)</span></div>
+      <h2>Alles für die VM in einen Ordner packen</h2>
       <ol class="do">
-        <li><div><p>PowerShell auf deinem PC öffnen (Startmenü → «PowerShell»). Dann:</p>
-          <div class="cmd"><div class="lbl">PowerShell · dein PC</div><pre>C:\python\tripplet_web\deploy\build_release.ps1</pre><button type="button">Kopieren</button></div>
-          <p>Das Skript prüft, dass alles committet ist, lässt die Backend-Tests laufen, baut das Frontend und packt alles.</p></div></li>
-        <li><div><p>Am Schluss steht der Name der ZIP da. Sie liegt hier:</p>
-          <div class="cmd out"><div class="lbl">Beispiel</div><pre>C:\python\tripplet_releases\tripplet-web_20261129-1430_74879e5.zip</pre></div>
-          <p>Schreib dir den Namen auf, du brauchst ihn gleich mehrmals.</p></div></li>
-      </ol>
-      <div class="warn"><b>Wenn es abbricht</b>
-        <p>«has uncommitted changes» → es ist noch etwas nicht committet. Sag mir «committe alles».</p>
-        <p>«… cannot be loaded because running scripts is disabled» → so starten: <code>powershell -ExecutionPolicy Bypass -File C:\python\tripplet_web\deploy\build_release.ps1</code></p>
-        <p>Ein Test schlägt fehl → schick mir die Meldung. Ohne grüne Tests entsteht absichtlich keine ZIP.</p></div>
-      <div class="note"><b>Was in der ZIP ist und was nicht</b><p>Drin: die Programmdateien beider Repos, das gebaute Frontend und die Skripte für die VM. <b>Nicht</b> drin: Passwörter, <code>.enc</code>-Dateien, deine lokalen Einstellungen. Die ZIP darf deshalb auf einer Freigabe liegen.</p></div>
-    </section>
-
-    <!-- ============ 4 VM TOOLS ============ -->
-    <section class="step" data-title="VM vorbereiten" data-where="VM" data-group="Auf der VM"
-      data-nodes="vm" data-chips="tools" data-flows="">
-      <div class="stephead"><span class="badge">VM</span><span class="time">ca. 20 Min.</span></div>
-      <h2>Auf die VM verbinden und drei Programme bereitlegen</h2>
-      <ol class="do">
-        <li><div><p><b>Verbinden:</b> Auf deinem PC <code>Win + R</code> drücken, <code>mstsc</code> eingeben, Enter. Den Namen der VM eintragen (von der IT) und mit deinem Windows-Konto anmelden.</p>
-          <p>Unter «Optionen einblenden → Lokale Ressourcen» muss <b>Zwischenablage</b> angehakt sein. Dann kannst du später Dateien einfach mit Strg+C / Strg+V von deinem PC auf die VM kopieren.</p></div></li>
-        <li><div><p><b>Ordner anlegen.</b> Auf der VM: Startmenü → «PowerShell» → Rechtsklick → <b>Als Administrator ausführen</b>. Dann:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>New-Item -ItemType Directory -Force C:\TrippleTWeb\tools, C:\TrippleTWeb\drop, C:\TrippleTWeb\certs</pre><button type="button">Kopieren</button></div>
-          <p><code>tools</code> = Hilfsprogramme, <code>drop</code> = Ablage für ZIPs, <code>certs</code> = Zertifikate.</p></div></li>
-        <li><div><p><b>Python 3.12</b> (64 bit) von python.org installieren. Im Installer:</p>
-          <p>☑ <b>«Use admin privileges when installing py.exe»</b> und unter «Customize installation» ☑ <b>«Install Python 3.12 for all users»</b>.</p>
-          <div class="warn"><b>Wichtig: «for all users»</b><p>Sonst landet Python in deinem persönlichen Profil, und das Dienstkonto kann es nicht starten. Richtig ist der Ordner <code>C:\Program Files\Python312\</code>.</p></div>
-          <div class="cmd"><div class="lbl">Prüfen</div><pre>py -3.12 --version</pre><button type="button">Kopieren</button></div>
-          <div class="cmd out"><div class="lbl">Erwartet</div><pre>Python 3.12.x</pre></div></div></li>
-        <li><div><p><b>nssm</b> (macht aus einem Skript einen Windows-Dienst): von nssm.cc die ZIP «nssm 2.24» laden, darin <code>win64\nssm.exe</code> nach <code>C:\TrippleTWeb\tools\nssm.exe</code> kopieren.</p></div></li>
-        <li><div><p><b>Caddy</b> (HTTPS): von caddyserver.com/download «Windows amd64» laden, die Datei in <code>caddy.exe</code> umbenennen und nach <code>C:\TrippleTWeb\tools\caddy.exe</code> legen.</p>
-          <div class="cmd"><div class="lbl">Prüfen</div><pre>Get-ChildItem C:\TrippleTWeb\tools</pre><button type="button">Kopieren</button></div>
-          <div class="cmd out"><div class="lbl">Erwartet: genau diese zwei</div><pre>caddy.exe
-nssm.exe</pre></div></div></li>
-      </ol>
-      <div class="note"><b>Wenn die VM nicht ins Internet darf</b><p>Lade die drei Programme auf deinem PC herunter und kopiere sie wie im nächsten Schritt per Remotedesktop hinüber. Oder bitte die IT, sie bereitzulegen.</p></div>
-    </section>
-
-    <!-- ============ 5 COPY ============ -->
-    <section class="step" data-title="ZIP und Schlüssel kopieren" data-where="PC → VM" data-group="Auf der VM"
-      data-nodes="pc,vm" data-chips="keys" data-flows="zip:ZIP,key:2× .enc">
-      <div class="stephead"><span class="badge">PC → VM</span><span class="time">ca. 10 Min.</span></div>
-      <h2>Drei Dateien vom PC auf die VM bringen</h2>
-      <p>Das ist die Antwort auf deine Frage, wohin die <code>.enc</code>-Dateien gehören:</p>
-      <div class="tbl"><table>
-        <tr><th>Datei</th><th>Liegt auf deinem PC</th><th>Kommt auf der VM nach</th></tr>
-        <tr><td><b>Release-ZIP</b></td><td><code>C:\python\tripplet_releases\tripplet-web_….zip</code></td><td><code>C:\TrippleTWeb\drop\</code></td></tr>
-        <tr><td><b>db_secrets.enc</b> (716 Bytes)</td><td><code>C:\python\tripplet_project\db_secrets.enc</code></td><td><code>C:\ProgramData\TrippleT\db_secrets.enc</code></td></tr>
-        <tr><td><b>secrets.enc</b> (44 Bytes)</td><td><code>C:\python\tripplet_project\secrets.enc</code></td><td><code>C:\ProgramData\TrippleT\secrets.enc</code></td></tr>
-      </table></div>
-      <div class="warn"><b>Nicht kopieren: db_secrets.json</b><p>Im selben Ordner auf deinem PC liegt <code>db_secrets.json</code>. Das sind die Zugänge im Klartext. Diese Datei kommt <b>nie</b> auf die VM, in eine Mail oder auf eine Freigabe. Nur die zwei <code>.enc</code>.</p></div>
-      <ol class="do">
-        <li><div><p><b>Zielordner auf der VM anlegen</b> (PowerShell als Admin):</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>New-Item -ItemType Directory -Force C:\ProgramData\TrippleT</pre><button type="button">Kopieren</button></div>
-          <p><code>ProgramData</code> ist im Explorer versteckt. Tipp den Pfad <code>C:\ProgramData\TrippleT</code> einfach oben in die Adresszeile des Explorers und drück Enter.</p></div></li>
-        <li><div><p><b>Kopieren:</b> Auf deinem PC im Explorer die zwei <code>.enc</code>-Dateien markieren → <code>Strg+C</code>. Ins Remotedesktop-Fenster wechseln, den Explorer bei <code>C:\ProgramData\TrippleT</code> öffnen → <code>Strg+V</code>.</p>
-          <p>Gleich mit der ZIP: kopieren nach <code>C:\TrippleTWeb\drop\</code>.</p></div></li>
-        <li><div><p><b>Prüfen:</b></p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>Get-ChildItem C:\ProgramData\TrippleT, C:\TrippleTWeb\drop</pre><button type="button">Kopieren</button></div>
-          <div class="cmd out"><div class="lbl">Erwartet (sinngemäss)</div><pre>    Verzeichnis: C:\ProgramData\TrippleT
--a----   …   716 db_secrets.enc
--a----   …    44 secrets.enc
-
-    Verzeichnis: C:\TrippleTWeb\drop
--a----   …        tripplet-web_20261129-1430_74879e5.zip</pre></div></div></li>
-        <li><div><p><b>Den Ordner abschliessen,</b> damit nur Admins, Windows selbst und das Dienstkonto hineinsehen:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM (Kontoname anpassen)</div><pre>icacls "C:\ProgramData\TrippleT" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "HEB\svc-tripplet:(OI)(CI)RX"</pre><button type="button">Kopieren</button></div>
-          <p>Was das heisst: <code>/inheritance:r</code> = die allgemeinen Rechte (z. B. «alle Benutzer dürfen lesen») entfernen. <code>*S-1-5-32-544</code> = Gruppe Administratoren, <code>*S-1-5-18</code> = SYSTEM (je Vollzugriff; die Nummern funktionieren auch auf deutschem Windows). Das Dienstkonto darf nur lesen.</p>
-          <div class="cmd out"><div class="lbl">Erwartet</div><pre>Bearbeitete Datei: C:\ProgramData\TrippleT
-1 Dateien erfolgreich verarbeitet, bei 0 Dateien ist ein Verarbeitungsfehler aufgetreten.</pre></div></div></li>
-      </ol>
-      <div class="note"><b>Nur einmal</b><p>Die <code>.enc</code>-Dateien kopierst du nur bei der Erstinstallation. Bei jeder neuen Version kommt nur noch die ZIP.</p></div>
-    </section>
-
-    <!-- ============ 6 INSTALL ============ -->
-    <section class="step" data-title="Test-Instanz installieren" data-where="VM" data-group="Auf der VM"
-      data-nodes="vm,db" data-chips="test,env,keys" data-flows="db:SQL">
-      <div class="stephead"><span class="badge">VM</span><span class="time">ca. 10–15 Min.</span></div>
-      <h2>Das Installationsskript für «test» laufen lassen</h2>
-      <ol class="do">
-        <li><div><p><b>ZIP entpacken</b> (der Name ist ein Beispiel, nimm deinen):</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>Expand-Archive C:\TrippleTWeb\drop\tripplet-web_20261129-1430_74879e5.zip C:\TrippleTWeb\drop\entpackt -Force</pre><button type="button">Kopieren</button></div></div></li>
-        <li><div><p><b>In den Skript-Ordner wechseln</b> und Skripte für dieses Fenster erlauben:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>cd C:\TrippleTWeb\drop\entpackt\web\deploy\server
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force</pre><button type="button">Kopieren</button></div>
-          <p>Die zweite Zeile gilt nur für dieses eine PowerShell-Fenster. Windows bleibt sonst gleich streng.</p></div></li>
-        <li><div><p><b>Installieren:</b></p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>.\install.ps1 -Instance test -Port 8100 -Zip C:\TrippleTWeb\drop\tripplet-web_20261129-1430_74879e5.zip -ServiceUser "HEB\svc-tripplet"</pre><button type="button">Kopieren</button></div>
-          <p>Mitten drin öffnet sich ein Windows-Fenster «Password of the service account». Dort das Passwort des Dienstkontos eintippen (das hast du von der IT). Es geht direkt an Windows.</p></div></li>
-        <li><div><p><b>Was du sehen solltest</b> (das Paket-Laden dauert ein paar Minuten):</p>
-          <div class="cmd out"><div class="lbl">Erwartet</div><pre>Creating Python environment ...
-Created C:\TrippleTWeb\instances\test\web.env - check it (mode, port, share) before the first start.
-Creating service TrippleTWeb-test ...
-Unpacking tripplet-web_20261129-1430_74879e5 ...
-Checking Python packages ...
-Restarting TrippleTWeb-test ...
-OK: test runs tripplet-web_20261129-1430_74879e5 (mode dev, db tripplet_dev)</pre></div>
-          <p>Die letzte grüne Zeile mit <b>OK</b> heisst: Der Dienst läuft und erreicht die dev-Datenbank.</p></div></li>
-      </ol>
-      <h3>Was das Skript angelegt hat</h3>
-      <div class="tbl"><table>
-        <tr><th>Ort</th><th>Inhalt</th></tr>
-        <tr><td><code>C:\TrippleTWeb\venv\</code></td><td>Python mit allen Paketen (für alle Instanzen gemeinsam)</td></tr>
-        <tr><td><code>C:\TrippleTWeb\releases\tripplet-web_…\</code></td><td>Das entpackte Programm. Mehrere Versionen liegen nebeneinander.</td></tr>
-        <tr><td><code>C:\TrippleTWeb\scripts\</code></td><td><code>update.ps1</code>, <code>run_server.ps1</code>, <code>install.ps1</code></td></tr>
-        <tr><td><code>C:\TrippleTWeb\instances\test\</code></td><td><code>web.env</code>, <code>logs\service.log</code>, <code>data\</code> (Sitzungsschlüssel, Temp-Uploads), <code>current.txt</code> (welche Version läuft)</td></tr>
-        <tr><td>Windows-Dienst</td><td><code>TrippleTWeb-test</code>, startet automatisch, nach einem Absturz nach 5 s neu</td></tr>
-      </table></div>
-      <p>Den Ordner <code>C:\TrippleTWeb\drop\entpackt</code> brauchst du danach nur noch für Schritt 8 (Caddy-Vorlage). Danach kannst du ihn löschen.</p>
-    </section>
-
-    <!-- ============ 7 WEB.ENV ============ -->
-    <section class="step" data-title="Einstellungen prüfen" data-where="VM" data-group="Auf der VM"
-      data-nodes="vm,fs" data-chips="env,test" data-flows="fs:H:">
-      <div class="stephead"><span class="badge">VM</span><span class="time">ca. 5 Min.</span></div>
-      <h2>web.env ansehen und den Dienst prüfen</h2>
-      <ol class="do">
-        <li><div><p><b>Öffnen:</b></p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>notepad C:\TrippleTWeb\instances\test\web.env</pre><button type="button">Kopieren</button></div>
-          <p>Die wichtigen Zeilen (Zeilen mit <code>#</code> am Anfang sind nur Kommentare):</p>
+        <li><div><p><b>Nur beim ersten Mal:</b> zwei kleine Hilfsprogramme herunterladen und in den Ordner <code>C:\python\tripplet_releases\tools\</code> legen (Ordner anlegen, falls er fehlt):</p>
           <div class="tbl"><table>
-            <tr><th>Zeile</th><th>Bedeutung</th><th>Für test richtig?</th></tr>
-            <tr><td><code>TRIPPLET_MODE=dev</code></td><td>Welche Datenbank</td><td>✔ dev</td></tr>
-            <tr><td><code>TRIPPLET_WEB_PORT=8100</code></td><td>Interner Port, nur auf der VM erreichbar</td><td>✔ 8100</td></tr>
-            <tr><td><code>TRIPPLET_WEB_INSTANCE=test</code></td><td>Abzeichen in der Seitenleiste («TEST · DEV»)</td><td>✔ test</td></tr>
-            <tr><td><code>TRIPPLET_WEB_HTTPS=1</code></td><td>Anmelde-Cookie nur über HTTPS</td><td>✔ 1 lassen</td></tr>
-            <tr><td><code>TRIPPLET_MAP_DRIVE=H:=\\heb-fil-003\heberlein</code></td><td>Der Dienst verbindet H: selbst, mit den Rechten des Dienstkontos</td><td>✔ so lassen</td></tr>
+            <tr><th>Datei</th><th>Woher</th><th>Wofür</th></tr>
+            <tr><td><code>nssm.exe</code></td><td>nssm.cc → ZIP «nssm 2.24» → darin <code>win64\nssm.exe</code></td><td>macht TrippleT zu einem Windows-Dienst</td></tr>
+            <tr><td><code>caddy.exe</code></td><td>caddyserver.com/download → «Windows amd64» → Datei in <code>caddy.exe</code> umbenennen</td><td>HTTPS</td></tr>
           </table></div>
-          <p>Normalerweise musst du für «test» <b>nichts ändern</b>. Neue Uploads der Test-Instanz landen automatisch in <code>C:\ttt\…</code> auf der VM, nicht in der echten Ablage. Vorhandene Anhänge liest sie trotzdem von H:.</p></div></li>
-        <li><div><p>Hast du etwas geändert: speichern und den Dienst neu starten:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>Restart-Service TrippleTWeb-test</pre><button type="button">Kopieren</button></div></div></li>
-        <li><div><p><b>Gesundheits-Check</b> direkt auf der VM:</p>
-          <div class="cmd"><div class="lbl">PowerShell · VM</div><pre>Invoke-RestMethod http://127.0.0.1:8100/api/health</pre><button type="button">Kopieren</button></div>
-          <div class="cmd out"><div class="lbl">Erwartet (sinngemäss)</div><pre>ok      : True
-mode    : dev
-db      : tripplet_dev
-release : tripplet-web_20261129-1430_74879e5</pre></div></div></li>
+          <p>Danach holt das Skript sie jedes Mal von dort.</p></div></li>
+        <li><div><p><b>Setup-Ordner erstellen.</b> PowerShell auf deinem PC öffnen und:</p>
+          <div class="cmd"><div class="lbl">PowerShell · dein PC</div><pre>C:\python\tripplet_web\deploy\make_setup.ps1</pre><button type="button">Kopieren</button></div>
+          <p>Das baut zuerst die Release-ZIP (Tests + Frontend) und stellt dann den Ordner zusammen. Am Schluss steht:</p>
+          <div class="cmd out"><div class="lbl">Erwartet</div><pre>Release: C:\python\tripplet_releases\tripplet-web_20261129-1430_74879e5.zip
+Setup-Ordner fertig: C:\python\tripplet_releases\TrippleT-Setup
+Noch dazulegen: das Zertifikat der IT (.crt + .key) in C:\python\tripplet_releases\TrippleT-Setup
+Dann den Ordner auf die VM kopieren und dort Setup.cmd doppelklicken.</pre></div></div></li>
+        <li><div><p><b>Zertifikat dazulegen:</b> die zwei Dateien der IT (<code>.crt</code> und <code>.key</code>) in <code>C:\python\tripplet_releases\TrippleT-Setup\</code> kopieren. Wie sie heissen, ist egal. Baust du den Ordner später neu, bleiben sie drin.</p></div></li>
       </ol>
-      <div class="note"><b>Anmelden geht hier noch nicht</b><p>Öffnest du auf der VM <code>http://127.0.0.1:8100</code> im Browser, siehst du die Login-Seite, die Anmeldung klappt aber nicht. Das ist richtig so: Wegen <code>TRIPPLET_WEB_HTTPS=1</code> geht das Cookie nur über HTTPS. Das kommt im nächsten Schritt.</p></div>
+      <div class="ex"><b>So sieht der fertige Ordner aus</b><p><code>Setup.cmd</code>, <code>setup.ps1</code>, <code>install.ps1</code>, <code>update.ps1</code>, <code>run_server.ps1</code>, <code>tripplet-web_….zip</code>, <code>db_secrets.enc</code>, <code>secrets.enc</code>, <code>nssm.exe</code>, <code>caddy.exe</code>, <code>LIESMICH.txt</code> und dein Zertifikat.</p></div>
+      <div class="warn"><b>Der Ordner enthält die DB-Schlüssel</b><p>Kopier ihn nur direkt auf die VM (nächster Schritt), nicht auf eine Freigabe oder in eine Mail. Die Datei <code>db_secrets.json</code> (Klartext) ist absichtlich nicht dabei.</p></div>
+      <div class="warn"><b>Wenn es abbricht</b><p>«has uncommitted changes» → sag mir «committe alles». Ein Test schlägt fehl → schick mir die Meldung. «running scripts is disabled» → so starten: <code>powershell -ExecutionPolicy Bypass -File C:\python\tripplet_web\deploy\make_setup.ps1</code></p></div>
     </section>
 
-    <!-- ============ 8 CADDY ============ -->
-    <section class="step" data-title="HTTPS mit Caddy" data-where="VM" data-group="Auf der VM"
-      data-nodes="vm" data-chips="caddy,test" data-flows="proxy:">
-      <div class="stephead"><span class="badge">VM</span><span class="time">ca. 20 Min.</span></div>
-      <h2>Caddy als HTTPS-Türsteher einrichten</h2>
+    <!-- ============ 3 VM ============ -->
+    <section class="step" data-title="Auf der VM: Setup.cmd" data-where="PC → VM" data-group="Einmal einrichten"
+      data-nodes="pc,vm,db,fs" data-chips="tools,caddy,prod,keys" data-flows="zip:Setup-Ordner,db:SQL,fs:H:">
+      <div class="stephead"><span class="badge">VM</span><span class="time">ca. 15 Min., meist Warten</span></div>
+      <h2>Ordner hinüberkopieren und Setup starten</h2>
       <ol class="do">
-        <li><div><p><b>Zertifikat ablegen.</b> Die zwei Dateien von der IT nach <code>C:\TrippleTWeb\certs\</code> kopieren und so benennen:</p>
-          <div class="cmd out"><div class="lbl">Erwartet</div><pre>C:\TrippleTWeb\certs\tripplet-test.crt
-C:\TrippleTWeb\certs\tripplet-test.key</pre></div>
-          <p>Die <code>.key</code>-Datei ist geheim, wie ein Passwort. Nicht per Mail weitergeben. Hast du von der IT nur eine <code>.pfx</code>-Datei, bitte um die PEM-Variante (.crt + .key).</p></div></li>
-        <li><div><p><b>Vorlage kopieren:</b></p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>Copy-Item C:\TrippleTWeb\drop\entpackt\web\deploy\server\Caddyfile.example C:\TrippleTWeb\Caddyfile
-notepad C:\TrippleTWeb\Caddyfile</pre><button type="button">Kopieren</button></div></div></li>
-        <li><div><p><b>Anpassen.</b> In der Vorlage stehen zwei Blöcke: der erste für prod, der zweite für test. Für jetzt den <b>ganzen ersten Block löschen</b> (von <code>tripplet.heberlein.local {</code> bis zur passenden <code>}</code>), sonst sucht Caddy ein prod-Zertifikat, das es noch nicht gibt. Den Namen durch den echten DNS-Namen ersetzen. Übrig bleibt:</p>
-          <div class="cmd"><div class="lbl">C:\TrippleTWeb\Caddyfile</div><pre>tripplet-test.heberlein.local {
-	tls C:\TrippleTWeb\certs\tripplet-test.crt C:\TrippleTWeb\certs\tripplet-test.key
-	request_body {
-		max_size 1100MB
-	}
-	reverse_proxy 127.0.0.1:8100 {
-		transport http {
-			read_timeout 15m
-		}
-	}
-}</pre><button type="button">Kopieren</button></div>
-          <p>Übersetzt: «Wer <code>https://tripplet-test…</code> aufruft, bekommt das Zertifikat aus certs, darf Dateien bis 1.1 GB hochladen (TDMS Inspector) und wird an die Test-Instanz auf Port 8100 weitergereicht; lange Analysen dürfen bis 15 Minuten dauern.»</p></div></li>
-        <li><div><p><b>Prüfen,</b> ob Caddy die Datei versteht:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>C:\TrippleTWeb\tools\caddy.exe validate --config C:\TrippleTWeb\Caddyfile</pre><button type="button">Kopieren</button></div>
-          <div class="cmd out"><div class="lbl">Erwartet am Schluss</div><pre>Valid configuration</pre></div></div></li>
-        <li><div><p><b>Als Dienst einrichten und starten,</b> Port 443 in der Windows-Firewall öffnen:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>C:\TrippleTWeb\tools\nssm.exe install Caddy C:\TrippleTWeb\tools\caddy.exe run --config C:\TrippleTWeb\Caddyfile
-Start-Service Caddy
-New-NetFirewallRule -DisplayName "TrippleT HTTPS" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow</pre><button type="button">Kopieren</button></div>
-          <div class="cmd"><div class="lbl">Prüfen</div><pre>Get-Service Caddy, TrippleTWeb-test</pre><button type="button">Kopieren</button></div>
-          <div class="cmd out"><div class="lbl">Erwartet</div><pre>Status   Name               DisplayName
-------   ----               -----------
-Running  Caddy              Caddy
-Running  TrippleTWeb-test   TrippleT Web (test)</pre></div></div></li>
+        <li><div><p><b>Auf die VM verbinden:</b> auf deinem PC <code>Win + R</code> → <code>mstsc</code> → Enter → Name der VM → mit deinem Windows-Konto anmelden. Unter «Optionen einblenden → Lokale Ressourcen» muss <b>Zwischenablage</b> angehakt sein.</p></div></li>
+        <li><div><p><b>Ordner kopieren:</b> auf deinem PC den Ordner <code>C:\python\tripplet_releases\TrippleT-Setup</code> markieren → <code>Strg+C</code>. Im Remotedesktop-Fenster den Explorer öffnen, z. B. <code>C:\</code> → <code>Strg+V</code>. Danach gibt es auf der VM <code>C:\TrippleT-Setup</code>.</p></div></li>
+        <li><div><p><b>Doppelklick auf <code>Setup.cmd</code></b> und bei der Windows-Frage «Änderungen zulassen?» auf <b>Ja</b>.</p>
+          <p>Zuerst prüft das Setup, ob alles da ist. Fehlt etwas, siehst du eine Liste und die Fundorte, z. B.:</p>
+          <div class="cmd out"><div class="lbl">Beispiel: es fehlt etwas</div><pre>[1/8] Pruefen, ob alles da ist
+
+Es fehlt noch:
+   - Zertifikat der IT im Setup-Ordner: eine .crt- und eine .key-Datei
+   - Python 3.12 (python.org, 64 bit, beim Installieren 'Install for all users' anhaken)
+
+ABGEBROCHEN: Bitte die fehlenden Teile in den Setup-Ordner legen ...</pre></div>
+          <p>Dann das Fehlende nachholen und <code>Setup.cmd</code> einfach nochmals starten. Es ist noch nichts verändert.</p></div></li>
+        <li><div><p><b>Zwei Fragen beantworten:</b></p>
+          <div class="cmd out"><div class="lbl">So fragt das Setup</div><pre>[2/8] Zwei Angaben (von der IT)
+   Adresse des Servers (z. B. tripplet.heberlein.local): tripplet.heberlein.local
+   Dienstkonto (z. B. HEB\svc-tripplet): HEB\svc-tripplet</pre></div>
+          <p>Bei Schritt 5 öffnet sich ein Windows-Fenster für das <b>Passwort des Dienstkontos</b>. Es geht direkt an Windows.</p></div></li>
+        <li><div><p><b>Warten.</b> Das Laden der Python-Pakete dauert ein paar Minuten. Am Schluss:</p>
+          <div class="cmd out"><div class="lbl">Erwartet</div><pre>[5/8] TrippleT installieren
+   OK  TrippleT laeuft: Datenbank tripplet, Version tripplet-web_20261129-1430_74879e5
+[6/8] HTTPS einrichten (Caddy)
+   OK  Caddy laeuft als Dienst, https://tripplet.heberlein.local -> 127.0.0.1:8000
+[7/8] Windows-Firewall: Port 443 oeffnen
+   OK  Regel 'TrippleT HTTPS' aktiv
+[8/8] Schlusstest
+   OK  https://tripplet.heberlein.local antwortet
+
+==============================================
+ Fertig.  https://tripplet.heberlein.local
+==============================================</pre></div></div></li>
+        <li><div><p><b>Aufräumen:</b> Die Schlüssel hat das Setup aus dem Ordner <b>verschoben</b>, sie liegen jetzt geschützt in <code>C:\ProgramData\TrippleT</code>. Den Ordner <code>C:\TrippleT-Setup</code> auf der VM kannst du löschen.</p></div></li>
       </ol>
-      <div class="note"><b>Caddy-Datei später ändern</b><p>Nach jeder Änderung an <code>C:\TrippleTWeb\Caddyfile</code>: erst <code>validate</code> wie oben, dann <code>Restart-Service Caddy</code>.</p></div>
+      <div class="note"><b>Was das Setup für dich erledigt hat</b><p>Ordner in <code>C:\TrippleTWeb</code> angelegt · Schlüssel geschützt abgelegt (nur Admins und das Dienstkonto) · Zertifikat geschützt · Python-Umgebung mit allen Paketen · Dienst <code>TrippleTWeb-prod</code> (startet von selbst, auch nach einem Absturz oder Neustart) · Dienst <code>Caddy</code> für HTTPS · Firewall-Regel · Knöpfe <code>Update.cmd</code> und <code>Rollback.cmd</code> für später.</p></div>
+      <div class="note"><b>Nur prüfen, ohne etwas zu ändern</b><p>Wer vorher sehen will, ob alles bereit ist: in PowerShell im Setup-Ordner <code>.\setup.ps1 -CheckOnly</code>.</p></div>
     </section>
 
-    <!-- ============ 9 TEST ============ -->
-    <section class="step" data-title="Im Browser testen" data-where="dein PC" data-group="Testen"
-      data-nodes="browser,vm,db,fs" data-chips="caddy,test" data-flows="web:https,proxy:,db:SQL,fs:Dateien">
-      <div class="stephead"><span class="badge">Dein PC</span><span class="time">so lange du willst</span></div>
-      <h2>Von deinem PC aus öffnen und durchprobieren</h2>
+    <!-- ============ 4 TEST ============ -->
+    <section class="step" data-title="Im Browser prüfen" data-where="dein PC" data-group="Einmal einrichten"
+      data-nodes="browser,vm,db,fs" data-chips="caddy,prod" data-flows="web:https,proxy:,db:SQL,fs:Dateien">
+      <div class="stephead"><span class="badge">Dein PC</span><span class="time">ein paar Tage, nur du</span></div>
+      <h2>Zuerst nur du, dann nach und nach die anderen</h2>
       <ol class="do">
-        <li><div><p>Im Browser auf deinem PC öffnen (Beispiel-Name):</p>
-          <div class="cmd"><div class="lbl">Adresse</div><pre>https://tripplet-test.heberlein.local</pre><button type="button">Kopieren</button></div>
-          <p>Es darf <b>keine</b> Zertifikatswarnung kommen. Das Schloss-Symbol in der Adresszeile zeigt eine sichere Verbindung.</p></div></li>
-        <li><div><p>Mit deinem normalen TrippleT-Benutzer anmelden. Er muss in der <b>dev</b>-Datenbank existieren.</p></div></li>
-        <li><div><p>Kurz durchprüfen:</p>
+        <li><div><p>Auf deinem PC die Adresse öffnen, z. B. <code>https://tripplet.heberlein.local</code>. Es darf keine Zertifikatswarnung kommen. Mit deinem TrippleT-Benutzer anmelden. <b>Alles ist echt</b> (Produktions-Datenbank).</p></div></li>
+        <li><div><p>Durchprüfen:</p>
           <div class="tbl"><table>
             <tr><th>Prüfen</th><th>Erwartet</th></tr>
-            <tr><td>Abzeichen oben in der Seitenleiste</td><td>«TEST · DEV · tripplet_dev»</td></tr>
-            <tr><td>Maus über «HEBERLEIN · WEB»</td><td>Datum + beide Commits des Releases</td></tr>
-            <tr><td>Show Experiment einer Serie mit Bildern / PDFs</td><td>Anhänge öffnen sich (H: funktioniert)</td></tr>
-            <tr><td>Manage Jets → Düse mit Datei</td><td>Datei lässt sich öffnen</td></tr>
-            <tr><td>Etwas speichern</td><td>Landet nur in der dev-DB, nie in prod</td></tr>
+            <tr><td>Seitenleiste oben</td><td><b>Kein</b> Test- oder LOCAL-Abzeichen</td></tr>
+            <tr><td>Maus über «HEBERLEIN · WEB»</td><td>Datum + Commits der installierten Version</td></tr>
+            <tr><td>Show Experiment mit Bildern / PDFs</td><td>Anhänge öffnen sich (H: funktioniert)</td></tr>
+            <tr><td>Einen Anhang hochladen</td><td>Klappt, liegt danach auf H:</td></tr>
+            <tr><td>Report, YarnScope, Manage Jets</td><td>Laden in normaler Zeit</td></tr>
           </table></div></div></li>
-        <li><div><p>Dann 1–2 Testpersonen die Adresse geben. Sie melden sich mit ihrem eigenen Benutzer an.</p></div></li>
+        <li><div><p>Läuft alles: die Adresse zuerst 1–2 Personen geben, später allen. Die Desktop-App bleibt parallel nutzbar.</p></div></li>
       </ol>
-      <div class="warn"><b>Was auf dem Server nicht geht</b><p><b>Messen mit der Sensor-Box</b> (📏 Messen, YarnScope Live) funktioniert auf der VM nicht. Die Box hängt am Laptop, und das Messen macht der Server selbst. Dafür nutzt du weiter <code>start_dev.ps1</code> bzw. <code>start_prod.ps1</code> auf dem Laptop, bis es einen kleinen Helfer dafür gibt.</p></div>
+      <div class="warn"><b>Laptop: automatische YarnScope-Analyse jetzt aus</b><p>Neue TDMS-Dateien wertet ab jetzt der Server aus. <code>start_prod.ps1</code> auf deinem Laptop tut das nicht mehr von selbst, sonst würden zwei Programme dieselbe Datei auswerten. Brauchst du es ausnahmsweise auf dem Laptop: <code>start_prod.ps1 -AutoAnalyse</code>.</p></div>
+      <div class="warn"><b>Messen bleibt auf dem Laptop</b><p>📏 Messen und YarnScope Live gehen auf dem Server nicht, weil die Sensor-Box am Laptop hängt. Dafür weiter <code>start_prod.ps1</code> auf dem Laptop nutzen.</p></div>
     </section>
 
-    <!-- ============ 10 PROD ============ -->
-    <section class="step" data-title="Später: die echte Instanz" data-where="VM" data-group="Betrieb"
-      data-nodes="vm,db,fs" data-chips="prod,env,caddy" data-flows="db:SQL,fs:Dateien">
-      <div class="stephead"><span class="badge">VM</span><span class="time">ca. 20 Min., wenn test gut ist</span></div>
-      <h2>Die Instanz «prod» für alle dazunehmen</h2>
-      <p>Erst wenn du und die Testpersonen zufrieden seid. Die <code>.enc</code>-Dateien liegen schon da, Python und Caddy auch.</p>
+    <!-- ============ 5 UPDATE ============ -->
+    <section class="step" data-title="Neue Version ausliefern" data-where="PC → VM" data-group="Danach immer"
+      data-nodes="pc,vm" data-chips="tools,env,prod" data-flows="zip:ZIP">
+      <div class="stephead"><span class="badge">Routine</span><span class="time">ca. 5 Min. + Tests</span></div>
+      <h2>Drei Handgriffe pro Version</h2>
       <ol class="do">
-        <li><div><p><b>Installieren</b>, mit <b>derselben ZIP</b>, die du auf test geprüft hast:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>cd C:\TrippleTWeb\scripts
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-.\install.ps1 -Instance prod -Port 8000 -Zip C:\TrippleTWeb\drop\tripplet-web_20261129-1430_74879e5.zip -ServiceUser "HEB\svc-tripplet"</pre><button type="button">Kopieren</button></div></div></li>
-        <li><div><p><b>web.env prüfen:</b> <code>notepad C:\TrippleTWeb\instances\prod\web.env</code></p>
-          <div class="cmd out"><div class="lbl">So muss es für prod aussehen</div><pre>TRIPPLET_MODE=prod
-TRIPPLET_WEB_PORT=8000
-TRIPPLET_WEB_INSTANCE=
-TRIPPLET_WEB_ALLOW_PROD=1
-TRIPPLET_WEB_HTTPS=1
-TRIPPLET_MAP_DRIVE=H:=\\heb-fil-003\heberlein
-TRIPPLET_WEB_AUTO_ANALYSE=1</pre></div>
-          <p>Das Installationsskript schreibt diese Zeilen für «prod» selbst, du kontrollierst nur. <code>TRIPPLET_WEB_INSTANCE</code> leer = kein Test-Abzeichen. <code>TRIPPLET_WEB_ALLOW_PROD=1</code> = der zweite Schalter, ohne den prod nie startet. <code>TRIPPLET_WEB_AUTO_ANALYSE=1</code> = die automatische YarnScope-Analyse neuer TDMS-Dateien, <b>nur hier</b>, nie bei test. Hast du etwas geändert: <code>Restart-Service TrippleTWeb-prod</code>.</p></div></li>
-        <li><div><p><b>Caddy erweitern:</b> Zertifikat <code>tripplet.crt</code> + <code>tripplet.key</code> nach <code>C:\TrippleTWeb\certs\</code>, im Caddyfile den prod-Block wieder dazu (gleich wie test, aber Name <code>tripplet.heberlein.local</code>, Port <code>8000</code>), dann <code>validate</code> und <code>Restart-Service Caddy</code>.</p></div></li>
-        <li><div><p>Unter <code>https://tripplet.heberlein.local</code> anmelden. Kein Test-Abzeichen. Was du hier speicherst, ist echt.</p></div></li>
-      </ol>
-      <div class="note"><b>Desktop läuft weiter</b><p>Die Desktop-App bleibt daneben unverändert nutzbar, beide arbeiten auf derselben prod-Datenbank.</p></div>
-    </section>
-
-    <!-- ============ 11 UPDATE ============ -->
-    <section class="step" data-title="Jede neue Version" data-where="PC → VM" data-group="Betrieb"
-      data-nodes="pc,vm" data-chips="test,prod" data-flows="zip:ZIP">
-      <div class="stephead"><span class="badge">Routine</span><span class="time">ca. 5 Min.</span></div>
-      <h2>So kommt eine neue Version auf den Server</h2>
-      <p>Was wir auf deinem PC ändern, sieht auf der VM niemand, bis du es auslieferst. Ablauf:</p>
-      <ol class="do">
-        <li><div><p><b>PC:</b> ZIP bauen (wie Schritt 3).</p>
+        <li><div><p><b>PC:</b> ZIP bauen.</p>
           <div class="cmd"><div class="lbl">PowerShell · dein PC</div><pre>C:\python\tripplet_web\deploy\build_release.ps1</pre><button type="button">Kopieren</button></div></div></li>
-        <li><div><p><b>ZIP kopieren</b> nach <code>C:\TrippleTWeb\drop\</code> auf der VM (Strg+C / Strg+V im Remotedesktop). Keine <code>.enc</code> mehr.</p></div></li>
-        <li><div><p><b>VM: zuerst auf test</b> (PowerShell als Admin, Beispiel-Name):</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-C:\TrippleTWeb\scripts\update.ps1 -Instance test -Zip C:\TrippleTWeb\drop\tripplet-web_20261204-1210_9a1b2c3.zip</pre><button type="button">Kopieren</button></div></div></li>
-        <li><div><p><b>Testen</b> auf <code>https://tripplet-test…</code>. Gut? Dann <b>dieselbe</b> Version auf prod (jetzt ohne <code>.zip</code>, nur der Name):</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>C:\TrippleTWeb\scripts\update.ps1 -Instance prod -Release tripplet-web_20261204-1210_9a1b2c3</pre><button type="button">Kopieren</button></div></div></li>
-        <li><div><p><b>Problem auf prod?</b> In Sekunden zurück zur vorherigen Version:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>C:\TrippleTWeb\scripts\update.ps1 -Instance prod -Rollback</pre><button type="button">Kopieren</button></div>
-          <p>Welche Version wo läuft:</p>
-          <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>C:\TrippleTWeb\scripts\update.ps1 -List</pre><button type="button">Kopieren</button></div></div></li>
+        <li><div><p><b>Kopieren:</b> die neue ZIP aus <code>C:\python\tripplet_releases\</code> mit Strg+C / Strg+V nach <code>C:\TrippleTWeb\drop\</code> auf der VM.</p></div></li>
+        <li><div><p><b>VM:</b> Doppelklick auf <code>C:\TrippleTWeb\Update.cmd</code> → «Ja». Es nimmt die neueste ZIP, installiert sie und prüft, ob TrippleT wieder antwortet:</p>
+          <div class="cmd out"><div class="lbl">Erwartet</div><pre>Neueste ZIP: tripplet-web_20261204-1210_9a1b2c3.zip  (jetzt installiert: tripplet-web_20261129-1430_74879e5)
+Unpacking tripplet-web_20261204-1210_9a1b2c3 ...
+Checking Python packages ...
+Restarting TrippleTWeb-prod ...
+OK: prod runs tripplet-web_20261204-1210_9a1b2c3 (mode prod, db tripplet)</pre></div></div></li>
       </ol>
-      <div class="note"><b>Wann ausliefern?</b><p>Der Dienst startet 10–20 Sekunden neu. Am besten über Mittag oder abends. Ungespeicherte Eingaben bleiben im Browser, offene Smart-Chart-Sitzungen und YarnScope-Analysen müssen neu geladen werden.</p></div>
-      <div class="warn"><b>Datenbank-Änderungen</b><p>Braucht eine neue Version eine neue Tabelle oder Spalte, kommt zuerst die DB-Änderung (mit deiner Freigabe), dann das Release. Ich sage es dir jeweils, wenn das so ist.</p></div>
+      <div class="note"><b>Problem nach einem Update?</b><p>Doppelklick auf <code>C:\TrippleTWeb\Rollback.cmd</code>: In Sekunden läuft wieder die vorherige Version.</p></div>
+      <div class="note"><b>Wann ausliefern?</b><p>TrippleT startet 10–20 Sekunden neu. Am besten über Mittag oder abends. Vorher auf dem Laptop mit <code>start_prod.ps1</code> ausprobieren, das ist deine Teststufe.</p></div>
+      <div class="warn"><b>Datenbank-Änderungen</b><p>Braucht eine Version eine neue Tabelle oder Spalte, sage ich es dir. Dann kommt zuerst die DB-Änderung (mit deiner Freigabe), danach das Update.</p></div>
     </section>
 
-    <!-- ============ 12 HILFE ============ -->
-    <section class="step" data-title="Wenn etwas nicht geht" data-where="Nachschlagen" data-group="Betrieb"
-      data-nodes="vm" data-chips="test,env" data-flows="">
+    <!-- ============ 6 HILFE ============ -->
+    <section class="step" data-title="Wenn etwas nicht geht" data-where="Nachschlagen" data-group="Danach immer"
+      data-nodes="vm" data-chips="prod" data-flows="">
       <div class="stephead"><span class="badge it">Hilfe</span></div>
       <h2>Fehler finden</h2>
-      <p>Der wichtigste Befehl: die letzten Zeilen des Logs ansehen (für prod <code>test</code> durch <code>prod</code> ersetzen).</p>
-      <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>Get-Content C:\TrippleTWeb\instances\test\logs\service.log -Tail 40</pre><button type="button">Kopieren</button></div>
+      <p>Die meisten Meldungen sagen schon, was zu tun ist. Sonst hilft das Log von TrippleT:</p>
+      <div class="cmd"><div class="lbl">PowerShell als Admin · VM</div><pre>Get-Content C:\TrippleTWeb\instances\prod\logs\service.log -Tail 40</pre><button type="button">Kopieren</button></div>
       <div class="tbl"><table>
         <tr><th>Du siehst</th><th>Ursache</th><th>Lösung</th></tr>
-        <tr><td><code>nssm.exe not found</code></td><td>nssm fehlt</td><td>Schritt 4, Punkt 4</td></tr>
-        <tr><td><code>venv could not be created</code></td><td>Python 3.12 fehlt oder nicht «for all users»</td><td>Schritt 4, Punkt 3</td></tr>
-        <tr><td><code>pip install failed</code></td><td>Die VM kommt nicht zu pypi.org</td><td>IT nach Proxy fragen, dann im selben Fenster <code>$env:HTTPS_PROXY="http://proxy:port"</code> und nochmals starten</td></tr>
-        <tr><td><code>No answer from …/api/health</code></td><td>Dienst startet nicht</td><td>Log ansehen (Befehl oben), weiter in dieser Tabelle</td></tr>
-        <tr><td>Log: <code>is not allowed for the web app</code></td><td>Startsperre nicht gelöst oder <code>ALLOW_PROD</code> fehlt</td><td>Schritt 2, dann neue ZIP; bei prod web.env prüfen</td></tr>
-        <tr><td>Log: <code>db_secrets.enc … konnte nicht entschlüsselt werden</code></td><td>Die zwei <code>.enc</code> passen nicht zusammen</td><td>Beide nochmals von <code>C:\python\tripplet_project\</code> kopieren</td></tr>
-        <tr><td>Log: <code>Permission denied</code> / Zugriff verweigert auf ProgramData</td><td>Dienstkonto darf den Ordner nicht lesen</td><td><code>icacls</code> aus Schritt 5 mit dem richtigen Kontonamen</td></tr>
+        <tr><td><code>pip install failed</code></td><td>Die VM kommt nicht zu pypi.org</td><td>IT nach Proxy fragen</td></tr>
+        <tr><td><code>Konto … ist in der Domaene nicht bekannt</code></td><td>Tippfehler im Dienstkonto</td><td>Genau wie von der IT, z. B. <code>HEB\svc-tripplet</code></td></tr>
+        <tr><td>Log: <code>konnte nicht entschlüsselt werden</code></td><td>Die zwei <code>.enc</code> passen nicht zusammen</td><td>Setup-Ordner neu erstellen, nochmals Setup.cmd</td></tr>
         <tr><td>Log: <code>Can't connect to MySQL</code></td><td>Firewall VM → 10.50.212.60:3306 zu</td><td>IT</td></tr>
-        <tr><td>Log: <code>Could not map H:</code> / Anhänge fehlen</td><td>Dienstkonto hat keine Rechte auf der Freigabe</td><td>IT (Rechte aus Schritt 1)</td></tr>
-        <tr><td>Dienst startet nicht, Fehler 1069</td><td>Passwort falsch oder Recht «Als Dienst anmelden» fehlt</td><td>IT; Passwort neu setzen: <code>C:\TrippleTWeb\tools\nssm.exe edit TrippleTWeb-test</code> → Reiter «Log on»</td></tr>
-        <tr><td>Browser: Zertifikatswarnung</td><td>Zertifikat nicht von der Firmen-CA oder falscher Name</td><td>IT</td></tr>
-        <tr><td>Browser: Seite nicht erreichbar</td><td>DNS, Port 443 oder Caddy läuft nicht</td><td><code>Get-Service Caddy</code>; Firewall-Regel aus Schritt 8; sonst IT</td></tr>
-        <tr><td>Anmelden auf <code>http://127.0.0.1:8100</code> klappt nicht</td><td>Normal: Cookie nur über HTTPS</td><td>Über die https-Adresse anmelden</td></tr>
+        <tr><td>Log: <code>Could not map H:</code> / Anhänge fehlen</td><td>Dienstkonto ohne Rechte auf der Freigabe</td><td>IT</td></tr>
+        <tr><td>Dienst startet nicht, Fehler 1069</td><td>Passwort falsch oder «Als Dienst anmelden» fehlt</td><td>IT; Passwort neu: <code>C:\TrippleTWeb\tools\nssm.exe edit TrippleTWeb-prod</code> → Reiter «Log on»</td></tr>
+        <tr><td><code>Caddy kann die Einstellungen nicht lesen</code></td><td>Zertifikat und Schlüssel passen nicht zusammen</td><td>IT um das passende Paar bitten</td></tr>
+        <tr><td><code>Caddy startet nicht</code></td><td>Port 443 oder 80 schon belegt (z. B. IIS)</td><td>IT</td></tr>
+        <tr><td>Browser: Zertifikatswarnung</td><td>Falscher Name oder nicht von der Firmen-CA</td><td>IT</td></tr>
+        <tr><td>Browser: Seite nicht erreichbar</td><td>DNS oder Firewall Port 443</td><td>IT</td></tr>
       </table></div>
-      <div class="note"><b>Nicht weiter?</b><p>Kopier mir die letzten Log-Zeilen in den Chat. Vorher prüfen, dass kein Passwort darin steht.</p></div>
+      <div class="note"><b>Nicht weiter?</b><p>Kopier mir die Meldung oder die letzten Log-Zeilen in den Chat. Vorher prüfen, dass kein Passwort darin steht.</p></div>
       <h3>Was du sichern solltest</h3>
-      <p><code>C:\ProgramData\TrippleT\</code> (die zwei Schlüssel), <code>C:\TrippleTWeb\instances\*\web.env</code>, <code>C:\TrippleTWeb\Caddyfile</code> und die Zertifikate in <code>C:\TrippleTWeb\certs\</code>. Alles andere entsteht aus einer Release-ZIP neu. Geht der Sitzungsschlüssel (<code>data\web_secret.key</code>) verloren, müssen sich alle nur neu anmelden.</p>
+      <p><code>C:\ProgramData\TrippleT\</code>, <code>C:\TrippleTWeb\instances\prod\web.env</code> und <code>C:\TrippleTWeb\certs\</code>. Alles andere entsteht beim nächsten Setup oder Update neu.</p>
     </section>
   </main>
 </div>
@@ -571,7 +391,7 @@ C:\TrippleTWeb\scripts\update.ps1 -Instance test -Zip C:\TrippleTWeb\drop\trippl
 (function(){
   const steps=[...document.querySelectorAll("section.step")];
   const nav=document.getElementById("nav");
-  const KEY="tripplet.installGuide";
+  const KEY="tripplet.installGuide.v2";
   let st={cur:0,done:{}};
   try{const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(s&&typeof s.cur==="number") st=Object.assign(st,s);}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
@@ -630,7 +450,7 @@ C:\TrippleTWeb\scripts\update.ps1 -Instance test -Zip C:\TrippleTWeb\drop\trippl
       else g.innerHTML=`<circle r="5"/>`;
       tokLayer.appendChild(g);toks.push({g,p,len:p.getTotalLength(),off:j*0.33});
     });
-    const names={zip:"Release-ZIP wird kopiert",key:"Schlüssel (.enc) werden kopiert",web:"Browser → HTTPS",proxy:"Caddy → Dienst",db:"Verbindung zur Datenbank",fs:"Dateien auf H:",claude:"Claude ändert den Code"};
+    const names={zip:"Dateien werden auf die VM kopiert",key:"Schlüssel (.enc) werden kopiert",web:"Browser → HTTPS",proxy:"Caddy → Dienst",db:"Verbindung zur Datenbank",fs:"Dateien auf H:",claude:"Claude ändert den Code"};
     legend.innerHTML=flows.map(f=>`<span>${names[f.k]||f.k}</span>`).join("")||"<span>Hier bewegt sich nichts: du arbeitest an diesem Ort.</span>";
     place(reduce?0.55:0);
   }
