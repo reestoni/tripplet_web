@@ -52,7 +52,11 @@ Umgebungsvariable + Lesen/Schreiben fürs Dienstkonto). Freischalten von dev/pro
   127.0.0.1, `TRIPPLET_MODE=prod` wirkt nur zusammen mit `TRIPPLET_WEB_ALLOW_PROD=1` (sonst Startverweigerung), eigenes
   Cookie `tripplet_session_prod` (Cookies unterscheiden keine Ports), rotes Abzeichen "LOCAL · PROD · tripplet"
   (`TRIPPLET_WEB_INSTANCE=local`). `start_dev.ps1` bleibt dev_local; Tests sind fest auf dev_local (`conftest.py`
-  entfernt den Schalter, `tests/test_core_mode.py`). `dev` bleibt gesperrt.
+  entfernt den Schalter, `tests/test_core_mode.py`).
+  **Server-Freigabe 2026-11-29 (Nutzerentscheid, für die VM):** `ALLOWED_MODES = {"dev_local", "dev"}` (Test-Instanz gegen die
+  dev-DB); `prod` weiterhin nur mit `TRIPPLET_WEB_ALLOW_PROD=1` - `deploy/server/install.ps1` schreibt den Schalter und
+  `TRIPPLET_WEB_AUTO_ANALYSE=1` für die Instanz `prod` selbst in die `web.env`. Anleitung für den Nutzer: `deploy/install_guide.html`
+  (als Artifact veröffentlicht, Schritt-für-Schritt mit Lageplan) neben `DEPLOY.md`.
 - **Logik wird NICHT kopiert.** Das Backend importiert `db/` und die Qt-freien
   Logik-Module direkt aus `tripplet_project` (`TRIPPLET_CORE_PATH`, Default
   `C:\python\tripplet_project`). Steckt benötigte Logik noch in einem Qt-Screen, wird sie

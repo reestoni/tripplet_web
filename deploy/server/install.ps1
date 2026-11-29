@@ -42,7 +42,12 @@ if (-not (Test-Path "$inst\web.env")) {
   $txt = $txt -replace "(?m)^TRIPPLET_WEB_PORT=.*$", "TRIPPLET_WEB_PORT=$Port"
   $label = if ($Instance -eq "prod") { "" } else { $Instance }
   $txt = $txt -replace "(?m)^TRIPPLET_WEB_INSTANCE=.*$", "TRIPPLET_WEB_INSTANCE=$label"
-  if ($Instance -eq "prod") { $txt = $txt -replace "(?m)^TRIPPLET_MODE=.*$", "TRIPPLET_MODE=prod" }
+  if ($Instance -eq "prod") {
+    # prod needs the second switch (backend/app/core.py) and is the only instance that analyses new TDMS files
+    $txt = $txt -replace "(?m)^TRIPPLET_MODE=.*$", "TRIPPLET_MODE=prod"
+    $txt = $txt -replace "(?m)^#?\s*TRIPPLET_WEB_ALLOW_PROD=.*$", "TRIPPLET_WEB_ALLOW_PROD=1"
+    $txt = $txt -replace "(?m)^#TRIPPLET_WEB_AUTO_ANALYSE=1", "TRIPPLET_WEB_AUTO_ANALYSE=1"
+  }
   Set-Content -Encoding utf8 "$inst\web.env" $txt
   Copy-Item "$tmp\web\deploy\server\*.ps1" "$Root\scripts\" -Force
   Remove-Item -Recurse -Force $tmp

@@ -20,8 +20,14 @@ def test_prod_refused_without_switch():
     assert r.returncode != 0 and "not allowed" in r.stderr
 
 
-def test_dev_refused_even_with_prod_switch():
-    r = _import_core({"TRIPPLET_MODE": "dev", "TRIPPLET_WEB_ALLOW_PROD": "1"})
+def test_dev_allowed_for_the_test_instance():
+    # user's go 2026-11-29: the VM test instance runs against the dev DB (importing core opens no connection)
+    r = _import_core({"TRIPPLET_MODE": "dev"})
+    assert "not allowed" not in r.stderr, r.stderr
+
+
+def test_unknown_mode_refused():
+    r = _import_core({"TRIPPLET_MODE": "offline", "TRIPPLET_WEB_ALLOW_PROD": "1"})
     assert r.returncode != 0 and "not allowed" in r.stderr
 
 

@@ -1,12 +1,13 @@
 # TrippleT Web – Installation auf der VM und Entwicklungsablauf
 
-Stand 2026-11-19. Skripte in `deploy/`. Noch **nicht freigeschaltet**: Die Web-App startet nur mit
-`dev_local` (`ALLOWED_MODES` in `backend/app/core.py`). Für den Betrieb auf der VM gegen `dev` bzw. `prod`
-wird diese Zeile auf ausdrückliche Freigabe erweitert.
+Stand 2026-11-29. Skripte in `deploy/`, Schritt-für-Schritt-Anleitung zum Durchklicken: `deploy/install_guide.html`.
+**Freigeschaltet seit 2026-11-29:** Die Web-App startet mit `dev_local` und `dev` (`ALLOWED_MODES` in
+`backend/app/core.py`); `prod` nur zusammen mit `TRIPPLET_WEB_ALLOW_PROD=1`, das `install.ps1` für die Instanz
+`prod` selbst in die `web.env` schreibt (zusammen mit `TRIPPLET_WEB_AUTO_ANALYSE=1`).
 
 Einzige Ausnahme heute (Nutzerfreigabe 2026-11-16): lokale Prod-Tests auf dem PC mit `start_prod.ps1`
 (Port 8010, nur 127.0.0.1, `TRIPPLET_MODE=prod` nur zusammen mit `TRIPPLET_WEB_ALLOW_PROD=1`, eigenes Cookie,
-rotes Abzeichen „LOCAL · PROD“). Alles, was dort gespeichert wird, ist echt. `dev` bleibt gesperrt.
+rotes Abzeichen „LOCAL · PROD“). Alles, was dort gespeichert wird, ist echt.
 
 ## Überblick
 
@@ -81,7 +82,8 @@ Browser (Firmennetz)
    Testordner. Danach `Restart-Service TrippleTWeb-test`.
 5. Caddy einrichten: `deploy\server\Caddyfile.example` nach `C:\TrippleTWeb\Caddyfile` kopieren, Namen und
    Zertifikate anpassen, dann als Dienst starten (`nssm install Caddy ...`).
-6. Später die echte Instanz gleich anlegen. `web.env` steht dann auf `prod`, ohne Instanzname:
+6. Später die echte Instanz gleich anlegen. `web.env` steht dann auf `prod`, ohne Instanzname, mit
+   `TRIPPLET_WEB_ALLOW_PROD=1` und `TRIPPLET_WEB_AUTO_ANALYSE=1`:
 
    ```powershell
    .\install.ps1 -Instance prod -Port 8000 -Zip ... -ServiceUser "HEB\svc-tripplet"
@@ -153,9 +155,8 @@ Drei Stufen. Erst wenn eine Stufe gut ist, geht es zur nächsten:
   - Spalten umbenennen oder löschen erst, wenn keine alte Version sie mehr braucht.
   - Reihenfolge: erst `dev_local`, dann `dev` (Test-Instanz), dann `prod`, jeweils mit deiner Freigabe.
   - Das Release, das die neue Spalte nutzt, kommt erst nach der Schemaänderung auf prod.
-- **Bis der Desktop eingestellt wird**, kommt jedes Feature in beide Apps (siehe `CLAUDE.md`). Für die
-  Desktop-Benutzer gilt weiter der bisherige Weg (exe-Build). Die Web-Benutzer bekommen die Änderung mit
-  dem nächsten Release.
+- **Seit 2026-11-26 wird nur noch die Web-App weiterentwickelt** (siehe `CLAUDE.md`). Die Desktop-App bleibt,
+  wie sie ist, und läuft parallel auf derselben DB. Die Web-Benutzer bekommen Änderungen mit dem nächsten Release.
 - **Testpersonen** arbeiten auf `tripplet-test`. Der Badge in der Seitenleiste zeigt dort „TEST · DEV · <DB>“.
   Was dort geschrieben wird, landet nur in der dev-DB.
 
@@ -179,8 +180,6 @@ Drei Stufen. Erst wenn eine Stufe gut ist, geht es zur nächsten:
 
 ## Noch offen (Freigaben)
 
-- `ALLOWED_MODES` in `backend/app/core.py` um `dev` und später `prod` erweitern. Das macht Claude erst auf
-  ausdrückliche Freigabe.
 - `ConfigJSON` (Smart-Chart-Ansichten) auf dev/prod auf MEDIUMTEXT umstellen
   (`tools/smart_chart_views_migration.py`). Das ist optional.
 - Firmen-Login (Windows-Anmeldung) später möglich. Bis dahin gilt die TrippleT-Anmeldung wie im Desktop.
