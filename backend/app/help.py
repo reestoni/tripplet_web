@@ -37,7 +37,7 @@ WEB_ROUTES: Dict[str, str] = {
 }
 
 # screen -> Knowledge Base tutorial (ui/onboarding_catalog.py, area "tripplet"): "Watch tutorial" in the help window
-TUTORIALS: Dict[str, str] = {"show_experiment": "tt_show_experiment"}
+TUTORIALS: Dict[str, str] = {"show_experiment": "tt_show_experiment", "backlog": "tt_backlog"}
 
 
 def _tutorial(screen: str) -> str:

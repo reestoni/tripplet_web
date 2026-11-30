@@ -90,6 +90,7 @@ def test_screen_help_links_its_tutorial(c):
     """Help window -> "Watch tutorial" (help.TUTORIALS): only for screens with a Knowledge Base tutorial."""
     from ui import onboarding_catalog as cat
     assert c.get("/api/help/screen/show_experiment").json()["tutorial"] == "tt_show_experiment"
-    assert c.get("/api/help/screen/backlog").json()["tutorial"] == ""
+    assert c.get("/api/help/screen/backlog").json()["tutorial"] == "tt_backlog"
+    assert c.get("/api/help/screen/all_experiments").json()["tutorial"] == ""
     assert c.get("/api/kb/module/tt_show_experiment").json()["scene_base"] == 1
     assert any(m.key == "tt_show_experiment" and m.web_only for m in cat.MODULES)

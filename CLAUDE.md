@@ -618,7 +618,7 @@ Hilfe-Fenster zeigt «▶ Tutorial ansehen», wenn `help.TUTORIALS` den Screen k
 Tests: Desktop `test_onboarding.py::test_tripplet_tutorials`, Web `test_help.py::test_screen_help_links_its_tutorial`.
 Tutorial-Liste (Nutzerentscheid 2026-11-30: Gruppe für Gruppe; Gruppe = Kategorie `tt_*` unter "Arbeiten mit TrippleT"):
 A. Grundlagen: ✅ Erste Schritte `tt_first_steps` (Seitenleiste, Suche Strg+F, Zuletzt geöffnet, Glocke, F1, Einstellungen/Darstellung, Handy).
-B. Experimente (Ablauf finden -> anlegen -> arbeiten -> abschliessen): ✅ Show Experiment · Backlog · All Experiments · Neues Experiment
+B. Experimente (Ablauf finden -> anlegen -> arbeiten -> abschliessen): ✅ Show Experiment · ✅ Backlog `tt_backlog` · All Experiments · Neues Experiment
    (Create Experiment, Add Trial Series, Add Lab Machines, +T) · Schneller arbeiten in Show Experiment (Auswahl, Excel kopieren/einfügen,
    Zeile füllen, Versuche kopieren, vs Ref/Ziel) · Serie abschliessen (Fazit, Archiv).
 C. Auswerten: Report · Smart Chart & Dashboards · Jet Advisor + Prozess-Spielwiese.
