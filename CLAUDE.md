@@ -608,8 +608,8 @@ vergleicht Struktur, Platzhalter, Skizzen und Knopf-Marker mit Englisch). Hilfes
 chinesischen Text in Zwei-Zeichen-Stücke (kein Leerzeichen zwischen Wörtern).
 Neue Seite mit Desktop-Hilfe: `HelpButton` einbauen und Route in `help.WEB_ROUTES` eintragen. Tests `tests/test_help.py`.
 
-**Tutorials** (2026-11-30, nur Web, Nutzerwunsch: «schnell erkennen, was etwas bewirkt und wie man es benutzt»): Knowledge-Base-Module der
-Kategorie `tripplet` ("Arbeiten mit TrippleT") im Desktop-Repo, `Module(web_only=True)` (Desktop-Liste blendet sie aus, nicht auf der
+**Tutorials** (2026-11-30, nur Web, Nutzerwunsch: «schnell erkennen, was etwas bewirkt und wie man es benutzt»): Knowledge-Base-Module im
+eigenen Bereich (Obertitel) `tripplet` = "Arbeiten mit TrippleT", ganz oben, Kategorien `tt_*` (bisher `tt_experiments` = Experimente) im Desktop-Repo, `Module(web_only=True)` (Desktop-Liste blendet sie aus, nicht auf der
 Textilkette). Pro Bereich `assets/onboarding/tt_<bereich>.html` + `_texts.js` (4 Sprachen; `app` = Knopf-Namen aus `texts.ts` kopiert,
 bei Änderungen nachziehen) auf der gemeinsamen Maschine `tutorial.js` + `tutorial.css`: nachgebaute Ansicht (keine Screenshots, erfundene
 Demo-Werte - nie echte Serien/Düsen/Einstellungen), anklickbare Stellen (`api.spot`) mit Erklärung rechts, Übungen ohne Speichern, Quiz

@@ -36,7 +36,7 @@ WEB_ROUTES: Dict[str, str] = {
     "process_playground": "/tools/process-playground", "jet_advisor": "/tools/jet-advisor", "yarn_stock": "/tools/yarn-stock",
 }
 
-# screen -> Knowledge Base tutorial (ui/onboarding_catalog.py, category "tripplet"): "Watch tutorial" in the help window
+# screen -> Knowledge Base tutorial (ui/onboarding_catalog.py, area "tripplet"): "Watch tutorial" in the help window
 TUTORIALS: Dict[str, str] = {"show_experiment": "tt_show_experiment"}
 
 
