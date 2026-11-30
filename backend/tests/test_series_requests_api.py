@@ -24,13 +24,21 @@ def _superuser():
     return int(rows[0]["ID"]), rows[0]["Username"]
 
 
+class _Env(tuple):
+    lab: list
+
+
 @pytest.fixture()
 def env(monkeypatch):
     monkeypatch.setattr(sr, "_notify", lambda *a, **k: None)
+    lab = []
+    monkeypatch.setattr(sr, "_notify_lab", lambda user, ids, msg: lab.append((list(ids), msg)) or 0)
     uid, uname = _superuser()
     c = TestClient(app)
     c.cookies.set(auth.COOKIE_NAME, auth.make_cookie(uname))
-    return c, uid
+    e = _Env((c, uid))
+    e.lab = lab
+    return e
 
 
 @pytest.fixture()
@@ -111,6 +119,9 @@ def test_bracket_flow(env, bracket):
     assert c.post(f"/api/series-requests/{b}/close", json={"outcome": "not_achieved"}).status_code == 200
     d = c.get(f"/api/requests/{rid}/series-requests").json()
     assert d["summary"]["done"] and d["summary"]["achieved"] == 1
+    row = [r for r in c.get("/api/requests").json()["rows"] if r["id"] == rid][0]       # My Requests
+    assert row["sr"]["closed"] == 2 and row["sr"]["done"] == 1 and row["sr"]["open"] == 0
+    assert any(b in ids for b2 in env.lab for b in b2[0])                                 # the lab heard of v2 / closing
     assert c.post(f"/api/series-requests/{b}/reopen").status_code == 200
     with pytest.raises(sr.SeriesRequestError):
         sr.update({"id": -1, "access_level": 1}, b, {"title": "x"})   # neither requester nor superuser
@@ -135,7 +146,9 @@ def test_link_series(env, monkeypatch):
         code = [i for i in sr.list_for_request(rid) if i["id"] == new_id][0]["code"]
         r = c.put(f"/api/series/{sid}/series-request", json={"sr_id": new_id}).json()
         assert r["current"]["stamp"] == f"{code} v1" and not r["current"]["outdated"]
-        assert sr.stamps_for_series([sid]) == {sid: f"{code} v1"}
+        assert sr.stamps_for_series([sid]) == {sid: f"{code} v1"} and sr.stamp_map()[sid] == f"{code} v1"
+        assert any(x.get("series_id") == sid and x.get("sr_stamp") == f"{code} v1"
+                   for x in c.get("/api/experiments").json()["rows"])
         sr.update(su, new_id, {"title": "qqzz link test", "notes": "v2"}, kind="refine", reason="test")
         assert c.get(f"/api/series/{sid}/series-request").json()["current"]["outdated"]
         assert c.get(f"/api/series-requests/options?request_id={rid}").json()["options"]

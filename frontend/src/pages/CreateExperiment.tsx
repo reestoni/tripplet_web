@@ -34,6 +34,8 @@ type Setup = {
 type SeriesInfo = { experiment_id: number | null; experiment_label: string; series_id: number; series_name: string;
   machine_id: number | null; ply_offset: number };
 type Mat = { yarn_id: number; name: string; colour: string; css: string; ply: string; use_id: number | null; spool_id: number | null; spool: string };
+/** series request of the new series - its yarn / jet are offered as suggestion in the Material / Jet tabs */
+type SrOption = { id: number; label: string; code: string; yarn_id: number | null; jet_id: number | null };
 type JetRow = { jet_id: number; jet: string; housing_id: number | null; housing: string; plates: string; pressure: string };
 type LabEntry = { lm_id: number; name: string; disp: string; value: number | null; freeform: boolean };
 type Tab = "general" | "material" | "jet" | "machine" | "lab";
@@ -67,7 +69,7 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
   const [number, setNumber] = useState("");
   const [requestId, setRequestId] = useState<number | null>(null);
   // series request of the new series (2026-11-30): options of the chosen request (create) / of the experiment's request (addseries)
-  const [srOptions, setSrOptions] = useState<{ id: number; label: string }[]>([]);
+  const [srOptions, setSrOptions] = useState<SrOption[]>([]);
   const [srId, setSrId] = useState<number | null>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [projectLocked, setProjectLocked] = useState(false);
@@ -166,7 +168,7 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
     const q = mode === "create" && requestId != null ? `request_id=${requestId}` : mode === "addseries" && expId != null ? `experiment_id=${expId}` : "";
     if (!q) { setSrOptions([]); return; }
     let alive = true;
-    request<{ options: { id: number; label: string }[] }>("GET", `/api/series-requests/options?${q}`)
+    request<{ options: SrOption[] }>("GET", `/api/series-requests/options?${q}`)
       .then((r) => { if (alive) { setSrOptions(r.options); if (r.options.length === 1) setSrId(r.options[0].id); } })
       .catch(() => alive && setSrOptions([]));
     return () => { alive = false; };
@@ -305,8 +307,9 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
             expId={expId} setExpId={setExpId} seriesList={seriesList} seriesId={seriesId} setSeriesId={setSeriesId}
             trials={trials} checked={checked} setChecked={setChecked} srOptions={srOptions} srId={srId} setSrId={setSrId} />
         )}
-        {tab === "material" && <MaterialTab setup={setup} mats={mats} setMats={setMats} errText={errText} seriesCtx={info?.series_id ?? null} />}
-        {tab === "jet" && <JetTab setup={setup} jets={jets} setJets={setJets} />}
+        {tab === "material" && <MaterialTab setup={setup} mats={mats} setMats={setMats} errText={errText} seriesCtx={info?.series_id ?? null}
+          suggest={srOptions.find((o) => o.id === srId && o.yarn_id != null) ?? null} />}
+        {tab === "jet" && <JetTab setup={setup} jets={jets} setJets={setJets} suggest={srOptions.find((o) => o.id === srId && o.jet_id != null) ?? null} />}
         {tab === "machine" && (
           <div className="ce-machine">
             <label className="rq-field ce-narrow">
@@ -354,7 +357,7 @@ function General(p: {
   expId: number | null; setExpId: (v: number | null) => void; seriesList: { id: number; name: string }[];
   seriesId: number | null; setSeriesId: (v: number | null) => void; trials: { id: number; label: string }[];
   checked: Set<number>; setChecked: (s: Set<number>) => void;
-  srOptions: { id: number; label: string }[]; srId: number | null; setSrId: (v: number | null) => void;
+  srOptions: SrOption[]; srId: number | null; setSrId: (v: number | null) => void;
 }) {
   const { t } = useI18n();
   const { mode, setup } = p;
@@ -444,6 +447,9 @@ function General(p: {
           </select>
         </label>
       )}
+      {(mode === "create" || mode === "addseries") && p.srOptions.some((o) => o.id === p.srId && (o.yarn_id != null || o.jet_id != null)) && (
+        <p className="muted">{t("srq.cr.hint")}</p>
+      )}
       {mode === "addlab" && (
         <label className="rq-field">
           <span>{t("ce.existingSeries")}</span>
@@ -498,7 +504,8 @@ function General(p: {
 }
 
 /* ------------------------------------------------------------------ Material */
-function MaterialTab({ setup, mats, setMats, errText, seriesCtx }: {
+function MaterialTab({ setup, mats, setMats, errText, seriesCtx, suggest }: {
+  suggest?: SrOption | null;
   setup: Setup; mats: Mat[]; setMats: (m: Mat[]) => void; errText: (e: unknown) => string; seriesCtx: number | null;
 }) {
   const { t } = useI18n();
@@ -507,6 +514,13 @@ function MaterialTab({ setup, mats, setMats, errText, seriesCtx }: {
   const [open, setOpen] = useState<Set<string>>(new Set(setup.yarns?.open ? [setup.yarns.open] : []));
   const [sel, setSel] = useState<Yarn | null>(null);
   const [ends, setEnds] = useState(1);
+  // yarn of the chosen series request: preselected (the spool / ply rules stay the normal way via "+")
+  const sugYarn = suggest?.yarn_id != null ? groups.flatMap((g) => g.yarns.map((y) => ({ y, g: g.label }))).find((x) => x.y.id === suggest.yarn_id) : undefined;
+  useEffect(() => {
+    if (!sugYarn || mats.some((m) => m.yarn_id === sugYarn.y.id)) return;
+    setSel(sugYarn.y); setOpen((o) => new Set(o).add(sugYarn.g));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sugYarn?.y.id]);
   const [useId, setUseId] = useState<number | null>(null);
   const [spoolFor, setSpoolFor] = useState<{ yarn: Yarn; ply: string } | null>(null);
   const [trialPick, setTrialPick] = useState(false);
@@ -748,7 +762,7 @@ function SpoolPicker({ yarn, onCancel, onOk }: { yarn: Yarn; onCancel: () => voi
 }
 
 /* ------------------------------------------------------------------ Jet */
-function JetTab({ setup, jets, setJets }: { setup: Setup; jets: JetRow[]; setJets: (j: JetRow[]) => void }) {
+function JetTab({ setup, jets, setJets, suggest }: { setup: Setup; jets: JetRow[]; setJets: (j: JetRow[]) => void; suggest?: SrOption | null }) {
   const { t } = useI18n();
   const groups = setup.jets ?? [];
   const maxPlates = setup.max_plates ?? 20;
@@ -756,6 +770,13 @@ function JetTab({ setup, jets, setJets }: { setup: Setup; jets: JetRow[]; setJet
   const [open, setOpen] = useState<Set<string>>(new Set(groups[0] ? [groups[0].label] : []));
   const [sort, setSort] = useState<{ col: number; asc: boolean } | null>(null);
   const [sel, setSel] = useState<JetDef | null>(null);
+  // jet of the chosen series request: preselected (housing, plates and pressure are still entered here)
+  const sugJet = suggest?.jet_id != null ? groups.flatMap((g) => g.jets.map((j) => ({ j, g: g.label }))).find((x) => x.j.id === suggest.jet_id) : undefined;
+  useEffect(() => {
+    if (!sugJet || jets.some((r) => r.jet_id === sugJet.j.id)) return;
+    setSel(sugJet.j); setOpen((o) => new Set(o).add(sugJet.g));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sugJet?.j.id]);
   const [housing, setHousing] = useState<number | null>(null);
   const [nPlates, setNPlates] = useState("");
   const [plates, setPlates] = useState<string[]>([]);

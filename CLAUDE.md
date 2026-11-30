@@ -573,7 +573,11 @@ freigeben (ganz oder Teile), ablehnen (mit Grund), Vorschläge übernehmen = Sup
 Werte = Overrides der Klammerfelder ausser Titel/Projekt, Mehrfach-Nachschärfen, Fassungen; `SeriesRequestStamp` im Kopf von Show
 Experiment mit ✎), `series_request_id` in `/api/create/save` (create/addseries). Texte `srq.*`. Tests `tests/test_series_requests_api.py`.
 Leitfaden für R&D: `docs/request_leitfaden_rnd.html`. Konzept-Seite (Artifact): https://claude.ai/artifact/15jKtqCvK9gCrf3xtJEZ9k.
-Offen: Abzeichen in Backlog/All Experiments, Fortschritt in My Requests, F1-Hilfe, Jet-Entwicklung/"wartet auf" (später, Nutzerentscheid).
+Seit 2026-11-30 (2. Teil): Request-Popup zeigt die Series Requests (`SeriesRequestsReadOnly`), My Requests Fortschritt + offene Zeilen/
+Vorschläge in «Zu prüfen» (`summaries_for_requests`, Feld `sr`), Stempel `sr_stamp` in Backlog-Karten und All Experiments (`stamp_map`),
+Garn/Jet des gewählten Series Requests in Create Experiment vorausgewählt (Reiter Material/Jet, Hinzufügen wie gewohnt), Glocke Typ
+`series_request` an die Backlog-Besitzer der zugeordneten Serien bei neuer Fassung und Abschluss (`_notify_lab`), Hilfe im «?» der
+Request-Seite (`srq.help.*`). Offen: Jet-Entwicklung/"wartet auf" (später, Nutzerentscheid); dev/prod-Migration nur auf Freigabe.
 
 **Einstellungen** (2026-11-13): `/settings` (Konto-Menü im Seitenleisten-Fuss), `app/settings_api.py` auf `db/user_account.py` +
 `db/display_settings.py` - gleiche gespeicherte Werte wie der Desktop (Begrüssung, Startbildschirm, Akzentfarbe,

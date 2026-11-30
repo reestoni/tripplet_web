@@ -63,6 +63,7 @@ function Card({ c, statusId, onOpen, onDragStart, onDragEnd, dragging, onMenu, s
         <span>{sub}</span>
         {c.conclusion ? <OutcomeDot outcome={c.conclusion.outcome} />
           : conclusionsOn && statusId === 3 ? <span className="cc-missing" /> : null}
+        {c.sr_stamp && <span className="srq-stamp bl-sr" title={t("srq.sx.label")}>{c.sr_stamp}</span>}
         <SeriesIcons attach={c.has_attach} request={c.experiment_request_id} notes={c.has_notes} reports={c.reports} seriesId={c.series_id} />
       </div>
     </div>

@@ -45,6 +45,7 @@ export type ExperimentRow = {
   has_notes: boolean;
   reports: number;
   conclusion?: ConclusionBrief | null;
+  sr_stamp?: string | null;       // series request + version of the series ("B v2"), 2026-11-30
 };
 
 /** Outcome + short summary of a series conclusion (db/series_conclusion.summary_map) for lists and cards. */
@@ -66,6 +67,7 @@ export type BacklogCard = {
   reports: number;
   retest: { trial: string; lab: string; note: string }[];
   conclusion?: ConclusionBrief | null;
+  sr_stamp?: string | null;       // series request + version of the series ("B v2"), 2026-11-30
 };
 
 export type ArchivedRow = {

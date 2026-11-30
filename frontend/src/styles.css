@@ -1902,3 +1902,11 @@ tr.rq-review td:first-child { box-shadow: inset 4px 0 0 #e0a800; }
 .sx-sr { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sx-sr select { max-width: 260px; }
 @media (max-width: 700px) { .srq-own-grid, .srq-change-grid, .srq-combos { grid-template-columns: 1fr; } }
+.rqp-srq { margin-top: 14px; }
+.rqp-srq-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.rqp-srq-head h3 { margin: 0 0 6px; font-size: 15px; }
+.srq-listinfo { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: 1px; }
+.srq-stamp.bl-sr { font-size: 10px; margin-left: 4px; padding: 0 4px; }
+.rqh-srq { margin-top: 12px; font-size: 13.5px; }
+.rqh-srq h3 { margin: 0 0 6px; font-size: 15px; }
+.rqh-srq ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; }

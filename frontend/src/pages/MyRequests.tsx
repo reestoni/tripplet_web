@@ -16,6 +16,7 @@ type Row = {
   open_id: number; review: boolean; pending_change_id: number | null; cells: Record<string, unknown>;
   has_history: boolean;
   due?: Due; needs_review?: boolean;
+  sr?: { total: number; active: number; closed: number; achieved: number; open: number; pending: number; done: number };
 };
 // db/experiment_requests.due_info: days until the wish date (negative = overdue), only for open requests
 type Due = { group: "overdue" | "today" | "week" | "later" | "none"; days: number | null };
@@ -301,6 +302,7 @@ export default function MyRequests() {
                   {r.has_pending_change && <span className="rq-mark change" title={t("rq.pendingChange")}>Δ</span>}
                   {r.is_new_unreviewed && <span className="rq-mark new" title={t("rq.newRequest")}>NEW</span>}
                   {r.title}
+                  <SrProgress sr={r.sr} />
                 </div>
                 <div className="exp-card-foot">
                   <span>{dueCell(r)}</span>
@@ -375,6 +377,7 @@ export default function MyRequests() {
                   {r.has_pending_change && <span className="rq-mark change" title={t("rq.pendingChange")}>Δ</span>}
                   {r.is_new_unreviewed && <span className="rq-mark new" title={t("rq.newRequest")}>NEW</span>}
                   {r.title}
+                  <SrProgress sr={r.sr} />
                 </td>
                 <td>{r.project}</td>
                 <td className="nowrap">{dueCell(r)}</td>
@@ -408,5 +411,17 @@ export default function MyRequests() {
       </div>
       {dialogs}
     </div>
+  );
+}
+
+/** series requests below the bracket (2026-11-30): "2/3 ✓", open rows / proposals waiting */
+function SrProgress({ sr }: { sr?: Row["sr"] }) {
+  const { t } = useI18n();
+  if (!sr || !sr.total) return null;
+  return (
+    <span className="srq-listinfo" title={t("srq.listTip", { a: sr.achieved, c: sr.closed, n: sr.active, o: sr.open, p: sr.pending })}>
+      <span className={"srq-pill " + (sr.done ? "ink" : "ok")}>{sr.done ? "✓ " : ""}{sr.achieved}/{sr.active}</span>
+      {(sr.open > 0 || sr.pending > 0) && <span className="srq-pill warn">{t("srq.listOpen", { n: sr.open + sr.pending })}</span>}
+    </span>
   );
 }

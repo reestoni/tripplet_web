@@ -51,9 +51,20 @@ def list_requests(search: str = "", status: Optional[int] = None, project: Optio
         versioned = rc.versioned_ids([r["id"] for r in data.get("rows", [])])
     except Exception:
         versioned = set()
+    try:      # series requests below the bracket (2026-11-30): progress + open rows / proposals to review
+        from db import series_requests as srq
+        sums = srq.summaries_for_requests([r["id"] for r in data.get("rows", [])])
+    except Exception:
+        sums = {}
+    su = er.is_superuser(user)
     for r in data.get("rows", []):
         r.pop("values", None)          # the list does not need the whole row
         r["has_history"] = r["id"] in versioned   # context menu "View version history…"
+        sm = sums.get(r["id"])
+        if sm:
+            r["sr"] = sm
+            if su and (sm["open"] or sm["pending"]):
+                r["needs_review"] = True
     return _json(data)
 
 

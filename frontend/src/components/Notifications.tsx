@@ -14,7 +14,7 @@ type Item = { id: number; type: string; unread: boolean; created: string; title:
   series_id: number | null; yarn_id: number | null; charge: string; request_id: number | null; archived_version_id: number | null };
 
 const ICON: Record<string, string> = { yarn_stock: "🧵", experiment_request: "📝", experiment_request_changed: "🔄",
-  series_conclusion: "✅", yarnscope_auto_dty: "🔬", yarnscope_auto_aty: "🔬" };
+  series_conclusion: "✅", series_request: "📋", yarnscope_auto_dty: "🔬", yarnscope_auto_aty: "🔬" };
 
 export default function Bell() {
   const { t } = useI18n();

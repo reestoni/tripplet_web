@@ -150,7 +150,7 @@
     </ul>
     Danach <span class="ui">Series Requests speichern</span>.</li>
   <li><span class="who su">Superuser</span><b>Freigeben.</b> <span class="ui">Alle offenen freigeben</span> oder einzelne Zeilen anhaken und <span class="ui">Auswahl freigeben</span>. Abgelehnte Zeilen brauchen einen Grund, den die anfragende Person sieht. Sobald etwas freigegeben ist, steht die Klammer auf «Approved» und erscheint in New Experiment.</li>
-  <li><span class="who lab">Labor</span><b>Experiment und Serien anlegen.</b> In <span class="ui">New Experiment</span> den Request wählen, dann unter <span class="ui">Series Request der neuen Serie</span> die passende Zeile. Für jede weitere Variante <span class="ui">Add Trial Series</span> und dort wieder den Series Request wählen. Gibt es nur einen freigegebenen Series Request, ist er schon vorgewählt.</li>
+  <li><span class="who lab">Labor</span><b>Experiment und Serien anlegen.</b> In <span class="ui">New Experiment</span> den Request wählen, dann unter <span class="ui">Series Request der neuen Serie</span> die passende Zeile. Für jede weitere Variante <span class="ui">Add Trial Series</span> und dort wieder den Series Request wählen. Gibt es nur einen freigegebenen Series Request, ist er schon vorgewählt. Hat der Series Request ein Garn oder einen Jet, sind sie in den Reitern Material und Jet schon ausgewählt; hinzufügen wie gewohnt (Spule, Gehäuse, Platten, Druck).</li>
   <li><span class="who lab">Labor</span><b>Fahren und Fazit schreiben.</b> Wie bisher. Hat jede Serie der aktuellen Fassung ein Fazit-Ergebnis, zeigt der Series Request <i>Ergebnis bereit</i>.</li>
   <li><span class="who rq">Anfragende</span> oder <span class="who su">Superuser</span><b>Entscheiden.</b> Pro Series Request: abschliessen (erreicht, nicht erreicht, verworfen) oder nachschärfen (siehe Kapitel 5).</li>
   <li><b>Fertig.</b> Sind alle Series Requests abgeschlossen, zeigt die Klammer «Abgeschlossen · n von m erreicht».</li>
@@ -183,6 +183,7 @@
   <li>Vorschläge der anfragenden Person erscheinen violett unter der Zeile, mit Grund und den geänderten Werten. Ein Superuser übernimmt oder verwirft sie. Bis dahin gilt die alte Fassung.</li>
   <li>Eine Änderung durch einen Superuser gilt sofort.</li>
   <li><span class="ui">Fassungen</span> zeigt alle Stände mit Datum, Person, Grund und was sich geändert hat.</li>
+  <li>Wird eine neue Fassung freigegeben oder ein Series Request abgeschlossen, bekommt das Labor (Backlog-Besitzer der zugeordneten Serien) eine Meldung in der Glocke.</li>
 </ul>
 <div class="warn"><b>Nicht mehr nötig:</b> Für eine Nachschärfung einen neuen Request und ein neues Experiment anlegen. Das trennt die Serien vom ursprünglichen Auftrag.</div>
 
@@ -205,7 +206,8 @@
     <tr><td>Ergebnis bereit</td><td>Alle Serien der aktuellen Fassung haben ein Fazit-Ergebnis. Jetzt abschliessen oder nachschärfen.</td></tr>
     <tr><td>erreicht / nicht erreicht / verworfen</td><td>Abgeschlossen.</td></tr>
     <tr><td><span class="stamp">B v2</span> bei einer Serie</td><td>Grün: Serie der aktuellen Fassung. Grau: Serie einer älteren Fassung.</td></tr>
-    <tr><td>«2 erreicht · 3 von 4 abgeschlossen»</td><td>Fortschritt der Klammer.</td></tr>
+    <tr><td>«2 erreicht · 3 von 4 abgeschlossen»</td><td>Fortschritt der Klammer. In My Requests kurz «2/4», dazu «n freizugeben» für offene Zeilen und Vorschläge (Superuser sehen sie unter «Zu prüfen»).</td></tr>
+    <tr><td><span class="stamp">B v2</span> im Backlog / in All Experiments</td><td>Die Serie gehört zu Series Request B, Fassung 2. Das Request-Symbol (ER) zeigt die ganze Klammer mit allen Series Requests.</td></tr>
   </tbody>
 </table></div>
 

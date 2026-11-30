@@ -11,6 +11,7 @@ from . import core  # noqa: F401
 from .deps import require_feature
 
 from db import series_conclusion as sc  # noqa: E402
+from db import series_requests as srq  # noqa: E402
 
 from db import backlog_moves as bm  # noqa: E402
 from db import series_overview as so  # noqa: E402
@@ -44,6 +45,7 @@ def all_experiments(machine: Optional[str] = Query(None),
     rows = so.all_experiments_rows(machine_id, so.experiment_request_field())
     reports = so.series_report_map()
     concl = sc.summary_map()
+    stamps = srq.stamp_map()
     statuses = {s["id"]: s["name"] for s in _statuses()}
     out = []
     for r in rows:
@@ -64,13 +66,14 @@ def all_experiments(machine: Optional[str] = Query(None),
             "has_notes": bool(r.get("has_notes")),
             "reports": reports.get(sid, 0) if sid is not None else 0,
             "conclusion": concl.get(sid),
+            "sr_stamp": stamps.get(sid) if sid is not None else None,
         })
     return {"machines": list(so.MACHINE_FILTERS.keys()), "statuses": _statuses(), "rows": out,
             "conclusions": sc.table_ready()}
 
 
 def _card(r: Dict[str, Any], status_id: int, reports: Dict[int, int], flags: Dict[int, list],
-          concl: Optional[Dict[int, Dict[str, Any]]] = None) -> Dict[str, Any]:
+          concl: Optional[Dict[int, Dict[str, Any]]] = None, stamps: Optional[Dict[int, str]] = None) -> Dict[str, Any]:
     sid = _int(r.get("TrialSeriesID"))
     retest = []
     for f in (flags.get(sid, []) if sid is not None else []):
@@ -97,6 +100,7 @@ def _card(r: Dict[str, Any], status_id: int, reports: Dict[int, int], flags: Dic
         "reports": reports.get(sid, 0) if sid is not None else 0,
         "retest": retest,
         "conclusion": (concl or {}).get(sid) if sid is not None else None,
+        "sr_stamp": (stamps or {}).get(sid) if sid is not None else None,
     }
 
 
@@ -106,11 +110,12 @@ def backlog(user: Dict[str, Any] = Depends(require_feature("backlog"))) -> Dict[
     reports = so.series_report_map()
     flags = so.retest_flags_map()
     concl = sc.summary_map()
+    stamps = srq.stamp_map()
     statuses = _statuses()
     boxes = []
     for st in statuses:
         if st["id"] in BOARD_STATUSES:
-            boxes.append({**st, "cards": [_card(r, st["id"], reports, flags, concl)
+            boxes.append({**st, "cards": [_card(r, st["id"], reports, flags, concl, stamps)
                                           for r in so.backlog_rows(st["id"], er_field)]})
     archived = []
     for r in so.archived_rows(er_field):

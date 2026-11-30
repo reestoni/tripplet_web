@@ -183,6 +183,7 @@ export default function AllExperiments() {
                 <span className="exp-card-grow" />
                 {r.has_attach && <img src={img("attach.png")} alt="" />}
                 <RequestIcon id={r.experiment_request_id} />
+                {r.sr_stamp && <span className="srq-stamp" title={t("srq.sx.label")}>{r.sr_stamp}</span>}
                 {r.has_notes && <img src={img("notes.png")} alt="" />}
                 <ReportIcon seriesId={r.series_id} count={r.reports} />
               </div>
@@ -255,7 +256,7 @@ export default function AllExperiments() {
                 onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
                 onContextMenu={(e) => admin.open(e, { series_id: r.series_id, name: r.series_name })}>
                 <td className="nowrap">{r.experiment_id}</td>
-                <td>{r.series_name}</td>
+                <td>{r.series_name}{r.sr_stamp && <span className="srq-stamp" title={t("srq.sx.label")}>{r.sr_stamp}</span>}</td>
                 <td className="nowrap">{r.machine}</td>
                 <td className="nowrap">{fmtDate(r.creation_date)}</td>
                 <td>{r.owner ?? ""}</td>

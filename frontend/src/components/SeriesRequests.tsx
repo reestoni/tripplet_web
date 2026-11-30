@@ -593,3 +593,68 @@ export function SeriesRequestStamp({ seriesId }: { seriesId: number }) {
     </span>
   );
 }
+
+/* ------------------------------------------------------------------ read-only list (request popup) */
+export function SeriesRequestsReadOnly({ requestId, onNavigate }: { requestId: number; onNavigate?: () => void }) {
+  const { t } = useI18n();
+  const [d, setD] = useState<Data | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    request<Data>("GET", `/api/requests/${requestId}/series-requests`).then((x) => alive && setD(x)).catch(() => alive && setD(null));
+    return () => { alive = false; };
+  }, [requestId]);
+  if (!d || !d.ready || d.items.length === 0) return null;
+  const label = (f: Field) => { const k = `rqf.${f.name}`; const v = t(k); return v === k ? f.label : v; };
+  return (
+    <div className="rqp-srq">
+      <div className="rqp-srq-head">
+        <h3>{t("srq.title")}</h3>
+        <span className={"srq-pill " + (d.summary.done ? "ink" : "ok")}>
+          {d.summary.done ? t("srq.done", { a: d.summary.achieved, n: d.summary.active }) : t("srq.progress", { a: d.summary.achieved, c: d.summary.closed, n: d.summary.active })}
+        </span>
+      </div>
+      <div className="srq-wrap">
+        <table className="grid srq-table">
+          <thead><tr><th>{t("srq.col.code")}</th><th>{t("srq.col.title")}</th><th>{t("srq.col.yarn")}</th><th>{t("srq.col.jet")}</th>
+            <th>{t("srq.col.notes")}</th><th>{t("srq.col.state")}</th><th>{t("srq.col.series")}</th></tr></thead>
+          <tbody>
+            {d.items.map((it) => {
+              const own = d.fields.filter((f) => it.overrides[f.name] != null && it.overrides[f.name] !== "");
+              return (
+                <Fragment key={it.id}>
+                  <tr>
+                    <td className="srq-code">{it.code}</td>
+                    <td><b>{it.title}</b>{own.length > 0 && <> <button className="link-btn" onClick={() => setOpen(open === it.id ? null : it.id)}>{t("srq.ownBtn", { n: own.length })}</button></>}</td>
+                    <td>{it.yarn || <span className="muted">{t("srq.inherit")}</span>}</td>
+                    <td>{it.jet || <span className="muted">{t("srq.inherit")}</span>}</td>
+                    <td className="note-text">{it.notes}</td>
+                    <td>
+                      <span className={"srq-pill " + (it.status === "closed" ? (it.outcome === "achieved" ? "done" : it.outcome === "not_achieved" ? "bad" : "muted") : PHASE_CLS[it.phase] ?? "muted")}
+                        title={it.denial_reason || it.outcome_note || ""}>
+                        {it.status === "closed" ? t(`srq.out.${it.outcome}`) : t(`srq.phase.${it.phase}`)}
+                      </span>
+                      {it.status !== "open" && it.status !== "denied" && <span className="srq-stamp">{it.version}</span>}
+                      {it.pending && <div className="srq-reason" style={{ color: "#6b3ba8" }}>{t(it.pending.kind === "refine" ? "srq.pendRefine" : "srq.pendCorrection", { label: it.pending.label })}</div>}
+                    </td>
+                    <td><div className="srq-series">{it.series.map((s) => (
+                      <Link key={s.id} to={`/series/${s.id}`} onClick={onNavigate} className={"srq-chip" + (s.current ? "" : " old")} title={s.name}>
+                        {s.name.split(" ")[0] || s.id}<span>{s.stamp}</span>{s.outcome && <i className={"srq-dot " + s.outcome} />}
+                      </Link>))}</div></td>
+                  </tr>
+                  {open === it.id && (
+                    <tr><td /><td colSpan={6}>
+                      <div className="rqp-grid">{own.map((f) => (
+                        <div key={f.name} className="rqp-row"><div className="rqp-k">{label(f)}</div><div className="rqp-v multi">{shown(f, it.overrides[f.name])}</div></div>
+                      ))}</div>
+                    </td></tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

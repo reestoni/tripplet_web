@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { SeriesRequestsReadOnly } from "./SeriesRequests";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { ApiError, img, request } from "../api";
@@ -136,6 +137,7 @@ export default function RequestPopup({ id, prefix, onClose, nav, actions, floati
             {data.images.length > 0 && <InlineImages requestId={data.id} images={data.images} onOpen={() => setShowImages(true)} />}
           </div>
         )}
+        {data && <SeriesRequestsReadOnly requestId={data.history_target_id ?? data.id} onNavigate={onClose} />}
         {data && data.conclusions && data.conclusions.length > 0 && (
           <div className="rqp-concl">
             <h3>{t("cc.requestResults")}</h3>
