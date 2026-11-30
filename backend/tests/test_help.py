@@ -84,3 +84,12 @@ def test_yarn_stock_help_has_the_desktop_tabs():
             src = base64.b64decode(b["src"].split(",", 1)[1]).decode("utf-8")
             body = src.split("-->", 1)[-1]           # the comment on top mentions {{key}}
             assert "{{" not in body
+
+
+def test_screen_help_links_its_tutorial(c):
+    """Help window -> "Watch tutorial" (help.TUTORIALS): only for screens with a Knowledge Base tutorial."""
+    from ui import onboarding_catalog as cat
+    assert c.get("/api/help/screen/show_experiment").json()["tutorial"] == "tt_show_experiment"
+    assert c.get("/api/help/screen/backlog").json()["tutorial"] == ""
+    assert c.get("/api/kb/module/tt_show_experiment").json()["scene_base"] == 1
+    assert any(m.key == "tt_show_experiment" and m.web_only for m in cat.MODULES)

@@ -7,7 +7,7 @@ import { useI18n } from "../i18n";
 /* Knowledge Base like the desktop (ui/screen_onboarding.py): list on the left, the module page
    (same self-contained HTML as the desktop) on the right with the scene tabs above it.
    The page talks back through document.title: "scene:<n>", "quiz:<right>:<total>",
-   "open:<module>", "tool:yarn_count". Scenes never change on their own (Nutzerwunsch). */
+   "open:<module>", "tool:yarn_count", "app:<route>" (tutorials). Scenes never change on their own (Nutzerwunsch). */
 
 type Quiz = { right: number; total: number; passed: boolean } | null;
 type Mod = { key: string; title: string; summary: string; minutes: number; quiz: Quiz };
@@ -109,7 +109,11 @@ export default function KnowledgeBase() {
     } else if (title.startsWith("open:")) {
       navigate(`/knowledge-base/${title.slice(5)}`);
     } else if (title.startsWith("tool:")) {
-      if (title.slice(5) === "yarn_count") navigate("/yarn-count");
+      if (title.slice(5) === "yarn_count") navigate("/tools/yarn-count");
+    } else if (title.startsWith("app:")) {
+      // TrippleT tutorials (tutorial.js): "Try it" buttons -> a plain internal route only
+      const route = title.slice(4);
+      if (/^\/[a-z0-9\-/]*$/.test(route)) navigate(route);
     } else if (title.startsWith("quiz:")) {
       const [, r, tot] = title.split(":");
       const m = modRef.current;

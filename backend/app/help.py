@@ -36,6 +36,16 @@ WEB_ROUTES: Dict[str, str] = {
     "process_playground": "/tools/process-playground", "jet_advisor": "/tools/jet-advisor", "yarn_stock": "/tools/yarn-stock",
 }
 
+# screen -> Knowledge Base tutorial (ui/onboarding_catalog.py, category "tripplet"): "Watch tutorial" in the help window
+TUTORIALS: Dict[str, str] = {"show_experiment": "tt_show_experiment"}
+
+
+def _tutorial(screen: str) -> str:
+    from ui import onboarding_catalog as cat
+    key = TUTORIALS.get(screen, "")
+    return key if any(m.key == key for m in cat.MODULES) else ""
+
+
 # help windows without a search entry (own format on the desktop)
 EXTRA_HELP = {"experiment_request", "yarn_stock"}
 
@@ -143,7 +153,7 @@ def screen_help(screen: str, _user: Dict[str, Any] = Depends(current_user)) -> D
     """All languages at once - the flag switch needs no round trip."""
     if screen in EXTRA_HELP:
         texts = _yarn_stock_help() if screen == "yarn_stock" else _experiment_request_help()
-        return {"screen": screen, "langs": list(texts), "texts": texts}
+        return {"screen": screen, "langs": list(texts), "texts": texts, "tutorial": _tutorial(screen)}
     mod = _module(screen)
     if mod is None:
         raise HTTPException(status_code=404, detail="No help for this screen")
@@ -151,7 +161,7 @@ def screen_help(screen: str, _user: Dict[str, Any] = Depends(current_user)) -> D
                     "tabs": [{"key": tab["key"], "title": tab["title"],
                               "blocks": [block_json(b) for b in tab["blocks"]]} for tab in t["tabs"]]}
              for lang, t in mod.TEXTS.items()}
-    return {"screen": screen, "langs": list(texts), "texts": texts}
+    return {"screen": screen, "langs": list(texts), "texts": texts, "tutorial": _tutorial(screen)}
 
 
 def _entry_json(e: hi.HelpEntry) -> Dict[str, Any]:

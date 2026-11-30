@@ -131,10 +131,13 @@ export function ScreenHelp({ screen, tab, onClose }: { screen: string; tab?: str
   const { t } = useI18n();
   const [lang, setLang] = useHelpLang();
   const [texts, setTexts] = useState<Record<string, HelpTexts> | null>(null);
+  const [tutorial, setTutorial] = useState("");   // Knowledge Base tutorial of this screen (help.TUTORIALS)
   const [err, setErr] = useState<string | null>(null);
   const [cur, setCur] = useState<string | null>(tab ?? null);
+  const navigate = useNavigate();
   useEffect(() => {
-    request<{ texts: Record<string, HelpTexts> }>("GET", `/api/help/screen/${screen}`).then((r) => setTexts(r.texts))
+    request<{ texts: Record<string, HelpTexts>; tutorial?: string }>("GET", `/api/help/screen/${screen}`)
+      .then((r) => { setTexts(r.texts); setTutorial(r.tutorial ?? ""); })
       .catch((e) => setErr(e instanceof ApiError ? t("help.noHelp") : String(e)));
   }, [screen, t]);
   const tx = texts ? texts[lang] ?? texts.en ?? Object.values(texts)[0] : null;
@@ -154,7 +157,10 @@ export function ScreenHelp({ screen, tab, onClose }: { screen: string; tab?: str
           </div>
         )}
         <div className="hl-body">{active?.blocks.map((b, i) => <HelpBlock key={`${active.key}${i}`} b={b} />)}</div>
-        <div className="modal-buttons"><button className="btn-plain" onClick={onClose}>{tx?.close ?? t("rqp.close")}</button></div>
+        <div className="modal-buttons">
+          {tutorial && <button className="btn-green" onClick={() => { onClose(); navigate(`/knowledge-base/${tutorial}`); }}>{t("help.tutorial")}</button>}
+          <button className="btn-plain" onClick={onClose}>{tx?.close ?? t("rqp.close")}</button>
+        </div>
       </div>
     </Modal>
   );
