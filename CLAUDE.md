@@ -620,7 +620,7 @@ Tutorial-Liste (Nutzerentscheid 2026-11-30: Gruppe für Gruppe; Gruppe = Kategor
 A. Grundlagen: ✅ Erste Schritte `tt_first_steps` (Seitenleiste, Suche Strg+F, Zuletzt geöffnet, Glocke, F1, Einstellungen/Darstellung, Handy).
 B. Experimente (Ablauf finden -> anlegen -> arbeiten -> abschliessen): ✅ Show Experiment · ✅ Backlog `tt_backlog` · ✅ All Experiments `tt_all_experiments` · ✅ Neues Experiment `tt_new_experiment`
    (Create Experiment, Add Trial Series, Add Lab Machines, +T) · ✅ Schneller arbeiten in Show Experiment `tt_faster_work` (Auswahl, Excel kopieren/einfügen,
-   Zeile füllen, Versuche kopieren, vs Ref/Ziel) · Serie abschliessen (Fazit, Archiv).
+   Zeile füllen, Versuche kopieren, vs Ref/Ziel) · ✅ Serie abschliessen `tt_close_series` (Fazit, Archiv).
 C. Auswerten: Report · Smart Chart & Dashboards · Jet Advisor + Prozess-Spielwiese.
 D. Labor & Messen: YarnScope DTY · YarnScope ATY · Messen + YarnScope Live.
 E. Garn, Düsen & Lager: Manage Jets & Yarn · Yarn Stock + Inventur.
