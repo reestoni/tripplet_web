@@ -101,5 +101,6 @@ def test_screen_help_links_its_tutorial(c):
     assert c.get("/api/help/screen/manage_jets").json()["tutorial"] == "tt_jets_yarn"
     assert c.get("/api/help/screen/manage_yarn").json()["tutorial"] == "tt_jets_yarn"
     assert c.get("/api/help/screen/yarn_stock").json()["tutorial"] == "tt_yarn_stock"
+    assert c.get("/api/help/screen/experiment_request").json()["tutorial"] == "tt_requests"
     assert c.get("/api/kb/module/tt_show_experiment").json()["scene_base"] == 1
     assert any(m.key == "tt_show_experiment" and m.web_only for m in cat.MODULES)
