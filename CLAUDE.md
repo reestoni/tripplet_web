@@ -564,7 +564,8 @@ Experiment, Tabelle/Status 1-4 unverändert); darunter Series Requests (meist ei
 (v1, Korrektur v1.1, Nachschärfen v2) und Stempel an der Trial Series («B v2»); Serien ohne Series Request bleiben erlaubt.
 Logik `db/series_requests.py` (Desktop-Repo), Tabellen `tblSeriesRequest`, `tblSeriesRequestVersion`, `tblSeriesRequestLink`
 (TrialSeriesID -> Papierkorb nimmt sie mit) NUR über `tools/series_requests_migration.py` (apply / apply-data [--yes] / rollback);
-**dev_local angelegt + Altdaten übernommen 2026-11-30 (je Klammer ein Series Request A mit allen Serien), dev/prod noch NICHT**.
+**angelegt + Altdaten übernommen 2026-11-30 auf dev_local (34 Klammern / 107 Serien), dev (17 / 53; dev hat keine
+ChangeOfRequestID/PriorVersionOfID-Spalten) und prod (34 / 107) - Nutzerfreigabe 2026-11-30**.
 **Kompatibilität (Nutzerwunsch): bestehende Tabellen nie ändern** - Desktop und ältere Web-Versionen laufen weiter; Freigabe eines Teils
 setzt die Klammer 1 -> 3, Experiment anlegen weiter -> 4. Rechte: erfassen/ändern/abschliessen = Ersteller der Klammer oder Superuser;
 freigeben (ganz oder Teile), ablehnen (mit Grund), Vorschläge übernehmen = Superuser (eigene Änderung gilt sofort); zuordnen = Stufe 2.
@@ -577,7 +578,7 @@ Seit 2026-11-30 (2. Teil): Request-Popup zeigt die Series Requests (`SeriesReque
 Vorschläge in «Zu prüfen» (`summaries_for_requests`, Feld `sr`), Stempel `sr_stamp` in Backlog-Karten und All Experiments (`stamp_map`),
 Garn/Jet des gewählten Series Requests in Create Experiment vorausgewählt (Reiter Material/Jet, Hinzufügen wie gewohnt), Glocke Typ
 `series_request` an die Backlog-Besitzer der zugeordneten Serien bei neuer Fassung und Abschluss (`_notify_lab`), Hilfe im «?» der
-Request-Seite (`srq.help.*`). Offen: Jet-Entwicklung/"wartet auf" (später, Nutzerentscheid); dev/prod-Migration nur auf Freigabe.
+Request-Seite (`srq.help.*`). Offen: Jet-Entwicklung/"wartet auf" (später, Nutzerentscheid).
 
 **Einstellungen** (2026-11-13): `/settings` (Konto-Menü im Seitenleisten-Fuss), `app/settings_api.py` auf `db/user_account.py` +
 `db/display_settings.py` - gleiche gespeicherte Werte wie der Desktop (Begrüssung, Startbildschirm, Akzentfarbe,
@@ -618,6 +619,8 @@ Tests: Desktop `test_onboarding.py::test_tripplet_tutorials`, Web `test_help.py:
 
 ## Offene Punkte
 
+- ✅ **Series-Request-Tabellen auf dev + prod am 2026-11-30 angelegt und Altdaten übernommen** (Nutzerfreigabe,
+  `tools/series_requests_migration.py`, siehe "Series Requests").
 - ✅ **DB-Änderungen auf dev/prod am 2026-11-16 ausgeführt** (Nutzerfreigabe): `tblCanvasBoard` und `tblSeriesConclusion` auf dev +
   prod angelegt, `tblSmartChartView.ConfigJSON` auf prod MEDIUMTEXT (dev hat keine `tblSmartChartView` - dort übersprungen).
   Neue DB-Änderungen: Migrationsskript unter `tools/` (status/apply/rollback, `--target`, `TRIPPLET_MODE`), zuerst dev_local,
