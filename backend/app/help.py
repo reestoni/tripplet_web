@@ -40,7 +40,8 @@ WEB_ROUTES: Dict[str, str] = {
 TUTORIALS: Dict[str, str] = {"show_experiment": "tt_show_experiment", "backlog": "tt_backlog",
                              "all_experiments": "tt_all_experiments",
                              "create_experiment": "tt_new_experiment",
-                             "report": "tt_report", "smart_chart": "tt_smart_chart", "dashboards": "tt_smart_chart"}
+                             "report": "tt_report", "smart_chart": "tt_smart_chart", "dashboards": "tt_smart_chart",
+                             "jet_advisor": "tt_jet_advisor", "process_playground": "tt_jet_advisor"}
 
 
 def _tutorial(screen: str) -> str:

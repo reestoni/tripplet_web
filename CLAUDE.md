@@ -621,7 +621,7 @@ A. Grundlagen: ✅ Erste Schritte `tt_first_steps` (Seitenleiste, Suche Strg+F, 
 B. Experimente (Ablauf finden -> anlegen -> arbeiten -> abschliessen): ✅ Show Experiment · ✅ Backlog `tt_backlog` · ✅ All Experiments `tt_all_experiments` · ✅ Neues Experiment `tt_new_experiment`
    (Create Experiment, Add Trial Series, Add Lab Machines, +T) · ✅ Schneller arbeiten in Show Experiment `tt_faster_work` (Auswahl, Excel kopieren/einfügen,
    Zeile füllen, Versuche kopieren, vs Ref/Ziel) · ✅ Serie abschliessen `tt_close_series` (Fazit, Archiv).
-C. Auswerten: ✅ Report `tt_report` · ✅ Smart Chart & Dashboards `tt_smart_chart` · Jet Advisor + Prozess-Spielwiese.
+C. Auswerten: ✅ Report `tt_report` · ✅ Smart Chart & Dashboards `tt_smart_chart` · ✅ Jet Advisor + Prozess-Spielwiese `tt_jet_advisor`.
 D. Labor & Messen: YarnScope DTY · YarnScope ATY · Messen + YarnScope Live.
 E. Garn, Düsen & Lager: Manage Jets & Yarn · Yarn Stock + Inventur.
 F. Werkzeuge: Image Compare + Canvas · Label Generator · Kleine Rechner (Yarn Count, Jet ROI, Air Supply) · Requirement Hub / Quick Scan.

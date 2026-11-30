@@ -96,6 +96,8 @@ def test_screen_help_links_its_tutorial(c):
     assert c.get("/api/help/screen/report").json()["tutorial"] == "tt_report"
     assert c.get("/api/help/screen/smart_chart").json()["tutorial"] == "tt_smart_chart"
     assert c.get("/api/help/screen/dashboards").json()["tutorial"] == "tt_smart_chart"
-    assert c.get("/api/help/screen/jet_advisor").json()["tutorial"] == ""
+    assert c.get("/api/help/screen/jet_advisor").json()["tutorial"] == "tt_jet_advisor"
+    assert c.get("/api/help/screen/process_playground").json()["tutorial"] == "tt_jet_advisor"
+    assert c.get("/api/help/screen/manage_jets").json()["tutorial"] == ""
     assert c.get("/api/kb/module/tt_show_experiment").json()["scene_base"] == 1
     assert any(m.key == "tt_show_experiment" and m.web_only for m in cat.MODULES)
