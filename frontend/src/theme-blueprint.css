@@ -418,6 +418,14 @@ html[data-blueprint] .yl-cols tbody th { color: #a2b9d2; }
 html[data-blueprint] .yl-colx:hover { color: #df7c71; }
 html[data-blueprint] .yl-bmtable tbody tr.on td { background: #183d64; }
 html[data-blueprint] .yl-changed { background: #6b5e24; }
+html[data-blueprint] .srq-table tr.srq-draft { background: #645a21; }
+html[data-blueprint] .srq-pill { background: #173a60; color: #94afcc; }
+html[data-blueprint] .srq-pill.ok { background: #2e5c39; color: #85e29c; }
+html[data-blueprint] .srq-pill.warn { background: #674e22; color: #f0c474; }
+html[data-blueprint] .srq-pill.bad { background: #662222; color: #db7575; }
+html[data-blueprint] .srq-stamp { color: #94afcc; }
+html[data-blueprint] .srq-pending td { background: #3f2162; border-bottom: 1px solid #3b235c; }
+html[data-blueprint] .srq-version.proposed { border-color: #412767; }
 
 /* ---- dark twins of theme-modern.css ---- */
 html[data-theme="modern"][data-blueprint] ::-webkit-scrollbar-thumb { background: #4e5a6c; }

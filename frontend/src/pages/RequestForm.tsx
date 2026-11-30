@@ -4,6 +4,7 @@ import { request, ApiError } from "../api";
 import { useI18n } from "../i18n";
 import { ImageViewer, VersionHistory } from "../components/RequestPopup";
 import RequestHelp from "../components/RequestHelp";
+import SeriesRequests from "../components/SeriesRequests";
 import { isTouch } from "../media";
 
 type Field = { name: string; label: string; type: "text" | "multiline" | "date" | "fk"; choices?: [unknown, string][]; required: boolean };
@@ -212,6 +213,8 @@ export default function RequestForm() {
         </div>
         {msg && <div className={msg.kind === "err" ? "login-error" : "rq-ok"} style={{ whiteSpace: "pre-wrap" }}>{msg.text}</div>}
       </div>
+
+      {loaded && !loaded.change_of_id && <SeriesRequests requestId={loaded.id} />}
 
       <div className="card rq-images">
         <div className="at-head">

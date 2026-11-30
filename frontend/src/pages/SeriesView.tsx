@@ -8,6 +8,7 @@ import MachineTable from "../components/MachineTable";
 import JetAirView from "../components/JetAirView";
 import Attachments from "../components/Attachments";
 import { RequestIcon } from "../components/RequestPopup";
+import { SeriesRequestStamp } from "../components/SeriesRequests";
 import YarnScopeView from "../components/YarnScopeView";
 import YarnScopeAty from "../components/YarnScopeAty";
 import { useSeriesMenus, type Trial } from "../components/seriesMenus";
@@ -191,6 +192,7 @@ export default function SeriesView({ accessLevel: userLevel = 0 }: { accessLevel
             <span><b>{t("se.created")}:</b> {s.creation_date ? s.creation_date.replace("T", " ").slice(0, 16) : "–"}</span>
             <span><b>{t("se.trials")}:</b> {data.trials.length}</span>
             <MaterialLine key={fresh} seriesId={s.id} />
+            {s.experiment_request_id != null && <SeriesRequestStamp key={`sr:${fresh}`} seriesId={s.id} />}
             {s.notes && (
               <button className="link-btn" onClick={() => setShowNotes((v) => !v)}>
                 {t("se.notes")} {showNotes ? "▾" : "▸"}

@@ -66,6 +66,9 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
   const [ot, setOt] = useState<number | null>(null);
   const [number, setNumber] = useState("");
   const [requestId, setRequestId] = useState<number | null>(null);
+  // series request of the new series (2026-11-30): options of the chosen request (create) / of the experiment's request (addseries)
+  const [srOptions, setSrOptions] = useState<{ id: number; label: string }[]>([]);
+  const [srId, setSrId] = useState<number | null>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [projectLocked, setProjectLocked] = useState(false);
   const [seriesName, setSeriesName] = useState("");
@@ -158,6 +161,16 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
       if (r.project_id != null) { setProjectId(r.project_id); setProjectLocked(true); } else setProjectLocked(false);
     }).catch(() => setProjectLocked(false));
   }, [requestId]);
+  useEffect(() => {
+    setSrId(null);
+    const q = mode === "create" && requestId != null ? `request_id=${requestId}` : mode === "addseries" && expId != null ? `experiment_id=${expId}` : "";
+    if (!q) { setSrOptions([]); return; }
+    let alive = true;
+    request<{ options: { id: number; label: string }[] }>("GET", `/api/series-requests/options?${q}`)
+      .then((r) => { if (alive) { setSrOptions(r.options); if (r.options.length === 1) setSrId(r.options[0].id); } })
+      .catch(() => alive && setSrOptions([]));
+    return () => { alive = false; };
+  }, [mode, requestId, expId]);
 
   // existing experiment -> its machine (add series), its series (add lab machines)
   useEffect(() => {
@@ -233,7 +246,7 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
         setLab([]);
         return;
       }
-      const r = await request<{ series_id: number; label: string }>("POST", "/api/create/save", {
+      const r = await request<{ series_id: number; label: string; series_request_failed?: boolean }>("POST", "/api/create/save", {
         mode, product_group: pg, order_type: ot, request_id: mode === "create" ? requestId : null, project_id: projectId,
         legacy_id: legacyId, series_id: info?.series_id ?? null,
         experiment_id: expId, series_name: seriesName, backlog_status: status, backlog_prio: prio,
@@ -241,7 +254,9 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
         materials: mats.map((m) => ({ yarn_id: m.yarn_id, name: m.name, ply: m.ply, use_id: m.use_id, spool_id: m.spool_id })),
         jets: jets.map((j) => ({ jet_id: j.jet_id, housing_id: j.housing_id, plates: j.plates, pressure: j.pressure })),
         lab,
+        series_request_id: (mode === "create" || mode === "addseries") ? srId : null,
       });
+      if (r.series_request_failed) window.alert(t("srq.cr.failed"));
       setMats([]); setJets([]); setLab([]); setSeriesName("");
       window.dispatchEvent(new Event("tripplet:nav-changed"));   // badges: request is now linked, backlog grew
       navigate(`/series/${r.series_id}`);
@@ -288,7 +303,7 @@ export default function CreateExperiment({ mode }: { mode: CreateMode }) {
             projectLocked={projectLocked} seriesName={seriesName} setSeriesName={setSeriesName}
             status={status} setStatus={setStatus} joker={joker} prio={prio} setPrio={setPrio}
             expId={expId} setExpId={setExpId} seriesList={seriesList} seriesId={seriesId} setSeriesId={setSeriesId}
-            trials={trials} checked={checked} setChecked={setChecked} />
+            trials={trials} checked={checked} setChecked={setChecked} srOptions={srOptions} srId={srId} setSrId={setSrId} />
         )}
         {tab === "material" && <MaterialTab setup={setup} mats={mats} setMats={setMats} errText={errText} seriesCtx={info?.series_id ?? null} />}
         {tab === "jet" && <JetTab setup={setup} jets={jets} setJets={setJets} />}
@@ -339,6 +354,7 @@ function General(p: {
   expId: number | null; setExpId: (v: number | null) => void; seriesList: { id: number; name: string }[];
   seriesId: number | null; setSeriesId: (v: number | null) => void; trials: { id: number; label: string }[];
   checked: Set<number>; setChecked: (s: Set<number>) => void;
+  srOptions: { id: number; label: string }[]; srId: number | null; setSrId: (v: number | null) => void;
 }) {
   const { t } = useI18n();
   const { mode, setup } = p;
@@ -416,6 +432,15 @@ function General(p: {
           <select className="search" value={p.expId ?? ""} onChange={(e) => p.setExpId(num(e.target.value))}>
             <option value="">–</option>
             {setup.experiments?.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+          </select>
+        </label>
+      )}
+      {(mode === "create" || mode === "addseries") && p.srOptions.length > 0 && (
+        <label className="rq-field">
+          <span>{t("srq.cr.label")}</span>
+          <select className="search" value={p.srId ?? ""} onChange={(e) => p.setSrId(num(e.target.value))}>
+            <option value="">{t("srq.cr.none")}</option>
+            {p.srOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </label>
       )}
