@@ -42,7 +42,8 @@ TUTORIALS: Dict[str, str] = {"show_experiment": "tt_show_experiment", "backlog":
                              "create_experiment": "tt_new_experiment",
                              "report": "tt_report", "smart_chart": "tt_smart_chart", "dashboards": "tt_smart_chart",
                              "jet_advisor": "tt_jet_advisor", "process_playground": "tt_jet_advisor",
-                             "manage_jets": "tt_jets_yarn", "manage_yarn": "tt_jets_yarn"}
+                             "manage_jets": "tt_jets_yarn", "manage_yarn": "tt_jets_yarn",
+                             "yarn_stock": "tt_yarn_stock"}
 
 
 def _tutorial(screen: str) -> str:

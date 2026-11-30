@@ -623,7 +623,7 @@ B. Experimente (Ablauf finden -> anlegen -> arbeiten -> abschliessen): ✅ Show 
    Zeile füllen, Versuche kopieren, vs Ref/Ziel) · ✅ Serie abschliessen `tt_close_series` (Fazit, Archiv).
 C. Auswerten: ✅ Report `tt_report` · ✅ Smart Chart & Dashboards `tt_smart_chart` · ✅ Jet Advisor + Prozess-Spielwiese `tt_jet_advisor`.
 D. Labor & Messen (Kategorie `tt_lab`): ✅ YarnScope DTY `tt_yarnscope_dty` (kein Hilfe-Link: YarnScope hat kein Hilfefenster) · ✅ YarnScope ATY `tt_yarnscope_aty` · ✅ Messen + YarnScope Live `tt_measure_live`.
-E. Garn, Düsen & Lager (Kategorie `tt_stock`): ✅ Manage Jets & Yarn `tt_jets_yarn` · Yarn Stock + Inventur.
+E. Garn, Düsen & Lager (Kategorie `tt_stock`): ✅ Manage Jets & Yarn `tt_jets_yarn` · ✅ Yarn Stock + Inventur `tt_yarn_stock`.
 F. Werkzeuge: Image Compare + Canvas · Label Generator · Kleine Rechner (Yarn Count, Jet ROI, Air Supply) · Requirement Hub / Quick Scan.
 G. Experiment Requests: Request + Series Requests - erst nach dem Umbau (darf vorgezogen werden, sobald er fertig ist).
 H. Für Superuser: Requests freigeben, Manage User, Papierkorb.
