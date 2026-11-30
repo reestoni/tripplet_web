@@ -20,6 +20,7 @@ from . import core  # noqa: F401
 from .deps import can_use, current_user
 
 from db import experiment_create as ec  # noqa: E402
+from db import series_requests as sr  # noqa: E402
 from db import trial_actions as ta  # noqa: E402
 from db.connection import fetch_all  # noqa: E402
 from db.series_actions import series_jet_groups  # noqa: E402
@@ -397,6 +398,7 @@ class SaveBody(BaseModel):
     materials: List[Material] = []
     jets: List[Jet] = []
     lab: List[LabEntry] = []
+    series_request_id: Optional[int] = None     # create / addseries: link the new series (2026-11-30)
 
 
 def _check_save(body: SaveBody) -> Optional[JSONResponse]:
@@ -483,6 +485,15 @@ def save(body: SaveBody, user: Dict[str, Any] = Depends(current_user)):
     bad = _check_save(body)
     if bad:
         return bad
+    sr_request = None
+    if body.series_request_id is not None:
+        if body.mode not in ("create", "addseries"):
+            return _err(400, "bad_series_request", "A series request can only be chosen for a new series.")
+        sr_request = body.request_id if body.mode == "create" else sr.bracket_of_experiment(body.experiment_id)
+        try:
+            sr.check_link_for_new_series(body.series_request_id, sr_request)
+        except sr.SeriesRequestError as e:
+            return _err(400, e.code, str(e))
     catalog = _lab_catalog()
     try:
         lab_data = _entries_in(body.lab, catalog)
@@ -509,8 +520,15 @@ def save(body: SaveBody, user: Dict[str, Any] = Depends(current_user)):
     except Exception as e:  # rolled back in ec.create / ta.add_trials
         return _err(500, "save_failed", f"The experiment could not be saved: {e}")
     log_usage_event("feature", "web_create_experiment", f"{body.mode} series {res['series_id']}")
+    linked = None
+    if body.series_request_id is not None:
+        try:      # the series exists now - a failed link must not hide that (it can be set in Show Experiment)
+            linked = (sr.link_series(user, res["series_id"], body.series_request_id) or {}).get("stamp")
+        except Exception:
+            linked = None
     return {"experiment_id": res["experiment_id"], "series_id": res["series_id"], "label": res["label"],
-            "trials": len(res["trial_ids"])}
+            "trials": len(res["trial_ids"]), "series_request": linked,
+            "series_request_failed": body.series_request_id is not None and linked is None}
 
 
 class LabSaveBody(BaseModel):

@@ -54,6 +54,8 @@ def yarnscope_auto_status(user: Dict[str, Any] = Depends(current_user)):
     return yarnscope_auto.status()
 app.include_router(requests_api.router)
 app.include_router(requests_api.links_router)
+from . import series_requests_api  # noqa: E402  (Series Requests below the Experiment Request, 2026-11-30)
+app.include_router(series_requests_api.router)
 app.include_router(create_api.router)
 app.include_router(help.router)
 app.include_router(admin_jets.router)
