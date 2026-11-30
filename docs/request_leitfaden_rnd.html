@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Requests in TrippleT – Leitfaden für R&amp;D</title>
+<style>
+  :root {
+    --navy: #1B232C; --green: #1D983A; --grey: #666666; --tint: #E7EFE8;
+    --line: #D5DED7; --bg: #F7F9F7; --warn: #B9770E; --warn-tint: #FBF1DE; --bad: #B23B3B;
+    --f-text: "Glober Book", "Glober", "Segoe UI", Arial, sans-serif;
+    --f-head: "Glober xBold", "Glober", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--navy); font-family: var(--f-text); font-size: 15.5px; line-height: 1.6; }
+  header { background: var(--navy); color: #fff; border-bottom: 4px solid var(--green); }
+  header .in { max-width: 920px; margin: 0 auto; padding: 32px 20px 28px; }
+  header .eyebrow { color: #9FD3AE; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+  header h1 { font-family: var(--f-head); font-weight: 800; font-size: clamp(26px, 4vw, 34px); margin: 6px 0 8px; line-height: 1.15; }
+  header p { margin: 0; color: #D7DDE3; max-width: 70ch; }
+  main { max-width: 920px; margin: 0 auto; padding: 8px 20px 60px; }
+  nav.toc { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 24px 0; }
+  nav.toc b { font-family: var(--f-head); }
+  nav.toc ol { margin: 6px 0 0; padding-left: 1.3em; columns: 2; column-gap: 32px; }
+  nav.toc a { color: var(--green); text-decoration: none; }
+  h2 { font-family: var(--f-head); font-weight: 800; font-size: 22px; margin: 40px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-family: var(--f-head); font-weight: 800; font-size: 16.5px; margin: 22px 0 6px; }
+  p, li { max-width: 74ch; }
+  a { color: var(--green); }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
+  .rule { border-left: 4px solid var(--green); background: var(--tint); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 14px 0; }
+  .rule b:first-child { font-family: var(--f-head); }
+  .warn { border-left: 4px solid var(--warn); background: var(--warn-tint); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14.5px; }
+  .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--tint); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--grey); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 12px 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 2px 0 12px 44px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--green); color: #fff; font-family: var(--f-head); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
+  .who { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 5px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }
+  .who.rq { background: #E3ECF7; color: #2A5B92; }
+  .who.su { background: #EFE6FA; color: #6B3BA8; }
+  .who.lab { background: var(--tint); color: var(--green); }
+  .ui { font-family: Consolas, monospace; font-size: 13.5px; background: #EEF1EF; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+  .stamp { display: inline-block; font-family: var(--f-head); font-weight: 800; font-size: 12px; border: 1.5px solid var(--green); color: var(--green); border-radius: 4px; padding: 0 5px; transform: rotate(-3deg); }
+  figure { margin: 16px 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; overflow-x: auto; }
+  figcaption { font-size: 13px; color: var(--grey); margin-top: 6px; }
+  footer { max-width: 920px; margin: 0 auto; padding: 0 20px 40px; color: var(--grey); font-size: 13px; }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } }
+  @media print { header { background: #fff; color: var(--navy); } header p { color: var(--grey); } nav.toc { display: none; } h2 { break-after: avoid; } }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="eyebrow">TrippleT Web · Experiment Requests · Stand 30.11.2026</div>
+  <h1>Requests in TrippleT: so arbeitet R&amp;D damit</h1>
+  <p>Ein Experiment Request ist die Klammer eines Experiments. Darunter hängen Series Requests, meist einer pro Garn. Jede Trial Series weiss, zu welchem Series Request und zu welcher Fassung sie gehört.</p>
+</div></header>
+
+<main>
+<nav class="toc"><b>Inhalt</b>
+  <ol>
+    <li><a href="#aufbau">Der Aufbau</a></li>
+    <li><a href="#rollen">Wer macht was</a></li>
+    <li><a href="#ablauf">Ablauf Schritt für Schritt</a></li>
+    <li><a href="#serien">Serien anlegen und zuordnen</a></li>
+    <li><a href="#aendern">Ändern: Korrektur, Nachschärfen, neuer Request</a></li>
+    <li><a href="#abschluss">Ergebnis und Abschluss</a></li>
+    <li><a href="#status">Was die Anzeigen bedeuten</a></li>
+    <li><a href="#alt">Bestehende Requests</a></li>
+    <li><a href="#regeln">Die Regeln kurz</a></li>
+    <li><a href="#faq">Häufige Fragen</a></li>
+  </ol>
+</nav>
+
+<h2 id="aufbau">1. Der Aufbau</h2>
+<p>Requests sind jetzt gleich gegliedert wie die Versuche:</p>
+<figure>
+<svg viewBox="0 0 860 250" width="100%" style="min-width:600px" role="img" aria-label="Aufbau: Experiment Request zu Experiment, Series Requests zu Trial Series">
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13">
+    <text x="20" y="22" font-weight="700" fill="#666666">REQUESTS</text>
+    <text x="470" y="22" font-weight="700" fill="#666666">VERSUCHE</text>
+    <rect x="20" y="34" width="360" height="56" rx="10" fill="#fff" stroke="#1B232C" stroke-width="1.5"/>
+    <text x="34" y="57" font-weight="700" fill="#1B232C">Experiment Request (Klammer)</text>
+    <text x="34" y="77" fill="#666666">Ziel, Aufgabe, Beurteilung, Termin, Projekt</text>
+    <rect x="470" y="34" width="360" height="56" rx="10" fill="#fff" stroke="#1B232C" stroke-width="1.5"/>
+    <text x="484" y="57" font-weight="700" fill="#1B232C">Experiment</text>
+    <text x="484" y="77" fill="#666666">genau eine Klammer pro Experiment</text>
+    <line x1="380" y1="62" x2="470" y2="62" stroke="#1D983A" stroke-width="2"/>
+    <text x="408" y="55" font-weight="700" fill="#1D983A">1 : 1</text>
+    <g>
+      <rect x="40" y="112" width="340" height="38" rx="8" fill="#E7EFE8" stroke="#1D983A"/>
+      <text x="54" y="136" fill="#1B232C"><tspan font-weight="700">Series Request A</tspan> · Garn A · v1</text>
+      <rect x="40" y="158" width="340" height="38" rx="8" fill="#E7EFE8" stroke="#1D983A"/>
+      <text x="54" y="182" fill="#1B232C"><tspan font-weight="700">Series Request B</tspan> · Garn B · v2</text>
+      <rect x="40" y="204" width="340" height="38" rx="8" fill="#fff" stroke="#D5DED7" stroke-dasharray="4 4"/>
+      <text x="54" y="228" fill="#666666">… so viele wie nötig</text>
+    </g>
+    <g>
+      <rect x="490" y="112" width="160" height="38" rx="8" fill="#fff" stroke="#D5DED7"/>
+      <text x="502" y="136" fill="#1B232C">Serie A1 <tspan font-weight="700" fill="#1D983A">A v1</tspan></text>
+      <rect x="490" y="158" width="160" height="38" rx="8" fill="#fff" stroke="#D5DED7"/>
+      <text x="502" y="182" fill="#1B232C">Serie B1 <tspan font-weight="700" fill="#666666">B v1</tspan></text>
+      <rect x="660" y="158" width="170" height="38" rx="8" fill="#fff" stroke="#1D983A"/>
+      <text x="672" y="182" fill="#1B232C">Serie B2 <tspan font-weight="700" fill="#1D983A">B v2</tspan></text>
+      <rect x="490" y="204" width="200" height="38" rx="8" fill="#fff" stroke="#D5DED7"/>
+      <text x="502" y="228" fill="#666666">Serie ohne Series Request</text>
+    </g>
+    <line x1="380" y1="131" x2="490" y2="131" stroke="#1D983A" stroke-width="1.5"/>
+    <line x1="380" y1="177" x2="490" y2="177" stroke="#1D983A" stroke-width="1.5"/>
+    <text x="408" y="170" font-weight="700" fill="#1D983A">1 : n</text>
+  </g>
+</svg>
+<figcaption>Eine Trial Series hat höchstens einen Series Request. Ein Series Request kann mehrere Trial Series haben (Wiederholung, Nachschärfung). Serien ohne Series Request sind erlaubt, z. B. Referenzen.</figcaption>
+</figure>
+<div class="tw"><table>
+  <thead><tr><th>Begriff</th><th>Bedeutung</th></tr></thead>
+  <tbody>
+    <tr><td>Experiment Request (Klammer)</td><td>Der bekannte Request. Er gilt für das ganze Experiment und enthält, was für alle Varianten gleich ist.</td></tr>
+    <tr><td>Series Request</td><td>Eine Variante unter der Klammer, meist ein Garn. Sie hat einen Kurznamen (A, B, C …), einen Titel und optional Garn, Jet, Bemerkung und eigene Werte. Alles andere übernimmt sie aus der Klammer.</td></tr>
+    <tr><td>Fassung</td><td>Jeder freigegebene Stand eines Series Requests: v1, nach einer Korrektur v1.1, nach dem Nachschärfen v2.</td></tr>
+    <tr><td>Stempel</td><td>Bei jeder Trial Series steht, mit welchem Series Request und welcher Fassung sie gefahren wurde, z. B. <span class="stamp">B v2</span>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="rollen">2. Wer macht was</h2>
+<div class="tw"><table>
+  <thead><tr><th>Rolle</th><th>Aufgaben</th></tr></thead>
+  <tbody>
+    <tr><td><span class="who rq">Anfragende Person</span></td><td>Erfasst die Klammer und die Series Requests. Schlägt Korrekturen und Nachschärfungen vor. Schliesst Series Requests mit dem Ergebnis ab.</td></tr>
+    <tr><td><span class="who su">Superuser</span></td><td>Gibt die ganze Klammer oder einzelne Series Requests frei oder lehnt sie mit Grund ab. Übernimmt oder verwirft Änderungsvorschläge. Darf selbst ändern und abschliessen; eigene Änderungen gelten sofort.</td></tr>
+    <tr><td><span class="who lab">Labor / R&amp;D</span></td><td>Legt das Experiment und die Trial Series an und wählt dabei den Series Request. Schreibt das Fazit jeder Serie. Ordnet Serien in Show Experiment zu, wenn nötig.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="ablauf">3. Ablauf Schritt für Schritt</h2>
+<ol class="steps">
+  <li><span class="who rq">Anfragende</span><b>Klammer erfassen.</b> Wie bisher unter <span class="ui">Create Experiment Request</span>: Titel, Versuchsgrund, Aufgabe, Beurteilungsparameter, Versuchsbedingungen. Hier steht nur, was für alle Varianten gilt.</li>
+  <li><span class="who rq">Anfragende</span><b>Series Requests anlegen.</b> Nach dem Speichern erscheint unter dem Formular der Bereich <span class="ui">Series Requests</span>. Eine Zeile pro Variante. Schneller geht es mit:
+    <ul>
+      <li><span class="ui">+ Kopie der letzten Zeile</span>: nur noch das ändern, was anders ist.</li>
+      <li><span class="ui">Kombinationen…</span>: Garne und Jets anhaken, es entsteht eine Zeile pro Kombination (Garn × Jet).</li>
+      <li><span class="ui">Aus Excel einfügen…</span>: Spalten Titel, Garn, Jet, Bemerkung, getrennt mit Tabulator.</li>
+      <li><span class="ui">Erste Zeile nach unten füllen</span>: übernimmt Garn, Jet oder Bemerkung der ersten neuen Zeile für alle neuen Zeilen.</li>
+      <li><span class="ui">Eigene Werte</span>: nur ausfüllen, was bei dieser Variante anders ist als in der Klammer (z. B. eine eigene Aufgabe). Leer heisst «aus der Klammer».</li>
+    </ul>
+    Danach <span class="ui">Series Requests speichern</span>.</li>
+  <li><span class="who su">Superuser</span><b>Freigeben.</b> <span class="ui">Alle offenen freigeben</span> oder einzelne Zeilen anhaken und <span class="ui">Auswahl freigeben</span>. Abgelehnte Zeilen brauchen einen Grund, den die anfragende Person sieht. Sobald etwas freigegeben ist, steht die Klammer auf «Approved» und erscheint in New Experiment.</li>
+  <li><span class="who lab">Labor</span><b>Experiment und Serien anlegen.</b> In <span class="ui">New Experiment</span> den Request wählen, dann unter <span class="ui">Series Request der neuen Serie</span> die passende Zeile. Für jede weitere Variante <span class="ui">Add Trial Series</span> und dort wieder den Series Request wählen. Gibt es nur einen freigegebenen Series Request, ist er schon vorgewählt.</li>
+  <li><span class="who lab">Labor</span><b>Fahren und Fazit schreiben.</b> Wie bisher. Hat jede Serie der aktuellen Fassung ein Fazit-Ergebnis, zeigt der Series Request <i>Ergebnis bereit</i>.</li>
+  <li><span class="who rq">Anfragende</span> oder <span class="who su">Superuser</span><b>Entscheiden.</b> Pro Series Request: abschliessen (erreicht, nicht erreicht, verworfen) oder nachschärfen (siehe Kapitel 5).</li>
+  <li><b>Fertig.</b> Sind alle Series Requests abgeschlossen, zeigt die Klammer «Abgeschlossen · n von m erreicht».</li>
+</ol>
+
+<h2 id="serien">4. Serien anlegen und zuordnen</h2>
+<div class="rule"><b>Regel:</b> Jede Serie, die zu einem Request gehört, bekommt ihren Series Request, am besten gleich beim Anlegen.</div>
+<ul>
+  <li><b>Beim Anlegen:</b> In New Experiment und Add Trial Series gibt es das Feld <span class="ui">Series Request der neuen Serie</span>. Angeboten werden nur freigegebene, offene Series Requests dieses Requests.</li>
+  <li><b>Nachträglich:</b> In Show Experiment steht im Kopf <span class="ui">Series Request: B v2 …</span>. Mit dem Stift ✎ wählst du einen anderen oder «kein Series Request».</li>
+  <li><b>Stempel:</b> Die Serie bekommt die Fassung, die beim Zuordnen gilt. Wird der Series Request später nachgeschärft, behält die Serie ihren alten Stempel. Im Kopf erscheint dann gelb «neuere Fassung: B v3».</li>
+  <li><b>Ohne Series Request:</b> Referenzen, Vorversuche oder spontane Zusatzserien dürfen ohne laufen. Gehört die Serie aber zu einer Variante, ordne sie zu.</li>
+  <li><b>Mehrere Serien pro Series Request</b> sind normal: Wiederholungen oder neue Versuche nach dem Nachschärfen.</li>
+</ul>
+
+<h2 id="aendern">5. Ändern: Korrektur, Nachschärfen oder neuer Request</h2>
+<p>Solange ein Series Request noch nicht freigegeben ist, ändert man ihn direkt in der Tabelle. Ist er freigegeben, geht jede Änderung über <span class="ui">Ändern…</span>. Für mehrere Zeilen auf einmal: anhaken und <span class="ui">Auswahl nachschärfen / ändern</span>.</p>
+<div class="tw"><table>
+  <thead><tr><th>Was ist passiert?</th><th>Was tun</th><th>Ergebnis</th></tr></thead>
+  <tbody>
+    <tr><td>Tippfehler, Präzisierung, Ziel bleibt</td><td><b>Korrektur</b></td><td>Fassung v1.1. Es braucht keine neue Serie.</td></tr>
+    <tr><td>Ergebnis reicht nicht, Jet, Einstellung oder Bedingungen ändern sich</td><td><b>Nachschärfen</b> mit Grund (was hat das Fazit gezeigt?)</td><td>Fassung v2. Danach eine neue Trial Series im <b>selben Experiment</b> mit Add Trial Series, Stempel v2.</td></tr>
+    <tr><td>Gleiche Änderung für mehrere Varianten (z. B. neuer Jet für B und C)</td><td>B und C anhaken, <b>Auswahl nachschärfen</b>, nur das Geänderte ausfüllen</td><td>B v2 und C v2 in einem Schritt.</td></tr>
+    <tr><td>Eine weitere Variante zur gleichen Frage</td><td>Neue Zeile in der Tabelle</td><td>Series Request D, braucht Freigabe.</td></tr>
+    <tr><td>Das Ziel aller Varianten ändert sich</td><td>Die Klammer bearbeiten (wie bisher)</td><td>Gilt für alle offenen Series Requests. Normale Benutzer erzeugen wie bisher einen Änderungsvorschlag.</td></tr>
+    <tr><td>Eine neue Frage, die auf dem Ergebnis aufbaut</td><td>Neuen Request erfassen</td><td>Eigene Klammer, eigenes Experiment.</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li>Vorschläge der anfragenden Person erscheinen violett unter der Zeile, mit Grund und den geänderten Werten. Ein Superuser übernimmt oder verwirft sie. Bis dahin gilt die alte Fassung.</li>
+  <li>Eine Änderung durch einen Superuser gilt sofort.</li>
+  <li><span class="ui">Fassungen</span> zeigt alle Stände mit Datum, Person, Grund und was sich geändert hat.</li>
+</ul>
+<div class="warn"><b>Nicht mehr nötig:</b> Für eine Nachschärfung einen neuen Request und ein neues Experiment anlegen. Das trennt die Serien vom ursprünglichen Auftrag.</div>
+
+<h2 id="abschluss">6. Ergebnis und Abschluss</h2>
+<ul>
+  <li>Das <b>Fazit jeder Serie</b> (Reiter «Fazit» in Show Experiment) bleibt die Grundlage. Haben alle Serien der aktuellen Fassung ein Ergebnis, zeigt der Series Request <i>Ergebnis bereit</i>.</li>
+  <li><span class="ui">Abschliessen</span> mit <i>erreicht</i>, <i>nicht erreicht</i> oder <i>verworfen</i>, optional mit einer Bemerkung. Das dürfen die anfragende Person und Superuser.</li>
+  <li>Ein offener Vorschlag fällt beim Abschliessen weg. <span class="ui">Wieder öffnen</span> geht jederzeit.</li>
+  <li>Die Klammer ist fertig, wenn alle nicht abgelehnten Series Requests abgeschlossen sind.</li>
+</ul>
+
+<h2 id="status">7. Was die Anzeigen bedeuten</h2>
+<div class="tw"><table>
+  <thead><tr><th>Anzeige</th><th>Bedeutung</th></tr></thead>
+  <tbody>
+    <tr><td>offen</td><td>Erfasst, wartet auf Freigabe.</td></tr>
+    <tr><td>abgelehnt</td><td>Ein Superuser hat abgelehnt; der Grund steht darunter. Wird die Zeile geändert, ist sie wieder offen.</td></tr>
+    <tr><td>freigegeben</td><td>Darf gefahren werden; es hängt noch keine Serie der aktuellen Fassung daran.</td></tr>
+    <tr><td>in Arbeit</td><td>Mindestens eine Serie der aktuellen Fassung hat noch kein Fazit-Ergebnis.</td></tr>
+    <tr><td>Ergebnis bereit</td><td>Alle Serien der aktuellen Fassung haben ein Fazit-Ergebnis. Jetzt abschliessen oder nachschärfen.</td></tr>
+    <tr><td>erreicht / nicht erreicht / verworfen</td><td>Abgeschlossen.</td></tr>
+    <tr><td><span class="stamp">B v2</span> bei einer Serie</td><td>Grün: Serie der aktuellen Fassung. Grau: Serie einer älteren Fassung.</td></tr>
+    <tr><td>«2 erreicht · 3 von 4 abgeschlossen»</td><td>Fortschritt der Klammer.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="alt">8. Bestehende Requests</h2>
+<ul>
+  <li>Jeder bestehende Request hat einen Series Request <b>A</b> bekommen, mit dem Titel des Requests. Alle seine bisherigen Serien hängen daran.</li>
+  <li>Approved oder Experiment → A ist freigegeben (v1). Denied → A ist abgelehnt. Sonst → A ist offen.</li>
+  <li><b>Aufteilen nach Garn</b> (wenn sinnvoll): neue Zeilen B, C … anlegen und freigeben lassen. Dann in Show Experiment bei jeder Serie mit ✎ den richtigen Series Request wählen. A kann danach mit «verworfen» abgeschlossen werden, wenn keine Serie mehr daran hängt.</li>
+  <li>Die Desktop-App arbeitet weiter wie bisher. Sie kennt keine Series Requests. Requests und Serien, die dort entstehen, haben einfach keine. Zuordnen geht dann im Web.</li>
+</ul>
+
+<h2 id="regeln">9. Die Regeln kurz</h2>
+<div class="box"><ol>
+  <li>Was für alle Varianten gilt, gehört in die Klammer. Was pro Variante anders ist, gehört in den Series Request.</li>
+  <li>Eine Klammer pro Experiment.</li>
+  <li>Jede Serie zu einer Variante bekommt ihren Series Request, am besten beim Anlegen.</li>
+  <li>Nachschärfen statt neuer Request: neue Fassung, neue Serie, selbes Experiment.</li>
+  <li>Nachschärfen immer mit Grund aus dem Fazit.</li>
+  <li>Jede Serie bekommt ein Fazit. Jeder Series Request wird mit Ergebnis abgeschlossen.</li>
+  <li>Freigaben macht ein Superuser. Ganz oder in Teilen.</li>
+</ol></div>
+
+<h2 id="faq">10. Häufige Fragen</h2>
+<h3>Ein Request hat drei Garne, aber zwei davon laufen in derselben Serie.</h3>
+<p>Ein Series Request muss nicht ein Garn sein. Leg dann einen Series Request für die gemeinsame Serie an («Garn A + B») und einen für Garn C.</p>
+<h3>Ich habe die Serie dem falschen Series Request zugeordnet.</h3>
+<p>In Show Experiment im Kopf auf ✎ klicken und den richtigen wählen. Die Serie bekommt dann dessen aktuelle Fassung als Stempel.</p>
+<h3>Warum kann ich einen Series Request nicht löschen?</h3>
+<p>Freigegebene oder benutzte Series Requests bleiben für die Nachvollziehbarkeit. Stattdessen mit «verworfen» abschliessen.</p>
+<h3>Ich finde meinen Series Request nicht in New Experiment.</h3>
+<p>Angeboten werden nur freigegebene und nicht abgeschlossene. Ist er noch offen, braucht es zuerst die Freigabe eines Superusers.</p>
+<h3>Wird ein neuer Jet entwickelt, wie bilde ich das ab?</h3>
+<p>Noch nicht eigens. Geplant ist eine verknüpfte Akte «Jet-Entwicklung» mit dem Status «wartet auf». Bis dahin: Series Request offen lassen und den Hinweis in die Bemerkung schreiben. Sobald der Jet da ist, nachschärfen (Jet in der neuen Fassung).</p>
+
+</main>
+<footer>TrippleT Web · Leitfaden Requests für R&amp;D · Fragen zu TrippleT: [Ansprechperson]</footer>
+</body>
+</html>

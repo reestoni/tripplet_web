@@ -559,6 +559,22 @@ Düse; keine Düse = kein Kasten; ◀ ▶; Strg+Klick = gross im neuen Tab, Spur
 `m-small`). Machine Data: Düsenzeile bekommt `jimg` (Datei-ID) -> `HoverImage` zeigt Bild + Text. Zeichnungen sind vertraulich (Datenampel rot):
 nie selbst ansehen, mit Dummy-Bildern testen. Tests `tests/test_jet_drawing.py`.
 
+**Series Requests** (2026-11-30, nur Web + gemeinsame Logik, Nutzerentscheid): der Experiment Request ist die **Klammer** (eine pro
+Experiment, Tabelle/Status 1-4 unverändert); darunter Series Requests (meist ein Garn, nicht zwingend) mit eigenem Status, Fassungen
+(v1, Korrektur v1.1, Nachschärfen v2) und Stempel an der Trial Series («B v2»); Serien ohne Series Request bleiben erlaubt.
+Logik `db/series_requests.py` (Desktop-Repo), Tabellen `tblSeriesRequest`, `tblSeriesRequestVersion`, `tblSeriesRequestLink`
+(TrialSeriesID -> Papierkorb nimmt sie mit) NUR über `tools/series_requests_migration.py` (apply / apply-data [--yes] / rollback);
+**dev_local angelegt + Altdaten übernommen 2026-11-30 (je Klammer ein Series Request A mit allen Serien), dev/prod noch NICHT**.
+**Kompatibilität (Nutzerwunsch): bestehende Tabellen nie ändern** - Desktop und ältere Web-Versionen laufen weiter; Freigabe eines Teils
+setzt die Klammer 1 -> 3, Experiment anlegen weiter -> 4. Rechte: erfassen/ändern/abschliessen = Ersteller der Klammer oder Superuser;
+freigeben (ganz oder Teile), ablehnen (mit Grund), Vorschläge übernehmen = Superuser (eigene Änderung gilt sofort); zuordnen = Stufe 2.
+"Ergebnis bereit" abgeleitet (alle Serien der aktuellen Fassung haben ein Fazit-Ergebnis). Web: `app/series_requests_api.py`,
+`components/SeriesRequests.tsx` (Tabelle unter dem Request-Formular: Zeilen, Kopie, Kombinationen Garn × Jet, Excel einfügen, eigene
+Werte = Overrides der Klammerfelder ausser Titel/Projekt, Mehrfach-Nachschärfen, Fassungen; `SeriesRequestStamp` im Kopf von Show
+Experiment mit ✎), `series_request_id` in `/api/create/save` (create/addseries). Texte `srq.*`. Tests `tests/test_series_requests_api.py`.
+Leitfaden für R&D: `docs/request_leitfaden_rnd.html`. Konzept-Seite (Artifact): https://claude.ai/artifact/15jKtqCvK9gCrf3xtJEZ9k.
+Offen: Abzeichen in Backlog/All Experiments, Fortschritt in My Requests, F1-Hilfe, Jet-Entwicklung/"wartet auf" (später, Nutzerentscheid).
+
 **Einstellungen** (2026-11-13): `/settings` (Konto-Menü im Seitenleisten-Fuss), `app/settings_api.py` auf `db/user_account.py` +
 `db/display_settings.py` - gleiche gespeicherte Werte wie der Desktop (Begrüssung, Startbildschirm, Akzentfarbe,
 `tblUser.DisplaySettings`). Tabellen-Optionen in `src/display.tsx` (`DisplayProvider` aus `/api/me` -> `display`): Kontrast,
