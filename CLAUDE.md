@@ -625,7 +625,7 @@ C. Auswerten: ✅ Report `tt_report` · ✅ Smart Chart & Dashboards `tt_smart_c
 D. Labor & Messen (Kategorie `tt_lab`): ✅ YarnScope DTY `tt_yarnscope_dty` (kein Hilfe-Link: YarnScope hat kein Hilfefenster) · ✅ YarnScope ATY `tt_yarnscope_aty` · ✅ Messen + YarnScope Live `tt_measure_live`.
 E. Garn, Düsen & Lager (Kategorie `tt_stock`): ✅ Manage Jets & Yarn `tt_jets_yarn` · ✅ Yarn Stock + Inventur `tt_yarn_stock`.
 F. Werkzeuge (Kategorie `tt_tools`): ✅ Image Compare + Canvas `tt_image_canvas` (kein Hilfe-Link: beide haben kein Hilfefenster) · ✅ Label Generator `tt_label_generator` · ✅ Kleine Rechner (Yarn Count, Jet ROI, Air Supply) `tt_calculators` · ✅ Requirement Hub / Quick Scan `tt_quick_scan` (Gruppe F fertig).
-G. Experiment Requests (Kategorie `tt_requests`): ✅ Experiment-Anfrage stellen `tt_requests` (Hilfe-Link `experiment_request`) · Series Requests im Ablauf (Freigabe, Labor, Stempel, Nachschärfen, Abschluss).
+G. Experiment Requests (Kategorie `tt_requests`): ✅ Experiment-Anfrage stellen `tt_requests` (Hilfe-Link `experiment_request`) · ✅ Series Requests im Ablauf `tt_series_requests` (Freigabe, Labor, Stempel, Nachschärfen, Abschluss; Gruppe G fertig).
 H. Für Superuser: Requests freigeben, Manage User, Papierkorb.
 
 ## Offene Punkte
