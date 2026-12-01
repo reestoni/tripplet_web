@@ -46,10 +46,11 @@ TUTORIALS: Dict[str, str] = {"show_experiment": "tt_show_experiment", "backlog":
                              "yarn_stock": "tt_yarn_stock", "experiment_request": "tt_requests"}
 
 
-def _tutorial(screen: str) -> str:
-    from ui import onboarding_catalog as cat
+def _tutorial(screen: str, user: Dict[str, Any]) -> str:
+    """Tutorial of a help screen - only if this user may see it (same rule as the Knowledge Base)."""
+    from .kb import allowed_keys
     key = TUTORIALS.get(screen, "")
-    return key if any(m.key == key for m in cat.MODULES) else ""
+    return key if key and key in allowed_keys(user) else ""
 
 
 # help windows without a search entry (own format on the desktop)
@@ -155,11 +156,11 @@ def _yarn_stock_help() -> Dict[str, Any]:
 
 
 @router.get("/screen/{screen}")
-def screen_help(screen: str, _user: Dict[str, Any] = Depends(current_user)) -> Dict[str, Any]:
+def screen_help(screen: str, user: Dict[str, Any] = Depends(current_user)) -> Dict[str, Any]:
     """All languages at once - the flag switch needs no round trip."""
     if screen in EXTRA_HELP:
         texts = _yarn_stock_help() if screen == "yarn_stock" else _experiment_request_help()
-        return {"screen": screen, "langs": list(texts), "texts": texts, "tutorial": _tutorial(screen)}
+        return {"screen": screen, "langs": list(texts), "texts": texts, "tutorial": _tutorial(screen, user)}
     mod = _module(screen)
     if mod is None:
         raise HTTPException(status_code=404, detail="No help for this screen")
@@ -167,7 +168,7 @@ def screen_help(screen: str, _user: Dict[str, Any] = Depends(current_user)) -> D
                     "tabs": [{"key": tab["key"], "title": tab["title"],
                               "blocks": [block_json(b) for b in tab["blocks"]]} for tab in t["tabs"]]}
              for lang, t in mod.TEXTS.items()}
-    return {"screen": screen, "langs": list(texts), "texts": texts, "tutorial": _tutorial(screen)}
+    return {"screen": screen, "langs": list(texts), "texts": texts, "tutorial": _tutorial(screen, user)}
 
 
 def _entry_json(e: hi.HelpEntry) -> Dict[str, Any]:
@@ -195,9 +196,13 @@ def hit_json(h: hi.SearchHit) -> Dict[str, Any]:
 
 
 @router.get("/search")
-def search(q: str = "", _user: Dict[str, Any] = Depends(current_user)) -> Dict[str, Any]:
+def search(q: str = "", user: Dict[str, Any] = Depends(current_user)) -> Dict[str, Any]:
     q = (q or "").strip()
     hits = hi.search(q, with_kb=True) if q else []
+    if hits:   # Knowledge Base hits only for modules this user may see
+        from .kb import allowed_keys
+        ok = allowed_keys(user)
+        hits = [h for h in hits if h.screen != kb_search.SCREEN or (kb_search.parse_key(h.key) or ("",))[0] in ok]
     return {"q": q, "hits": [hit_json(h) for h in hits]}
 
 

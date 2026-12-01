@@ -614,7 +614,7 @@ Textilkette). Pro Bereich `assets/onboarding/tt_<bereich>.html` + `_texts.js` (4
 bei Änderungen nachziehen) auf der gemeinsamen Maschine `tutorial.js` + `tutorial.css`: nachgebaute Ansicht (keine Screenshots, erfundene
 Demo-Werte - nie echte Serien/Düsen/Einstellungen), anklickbare Stellen (`api.spot`) mit Erklärung rechts, Übungen ohne Speichern, Quiz
 (`quiz.js`), «Jetzt ausprobieren» = `document.title "app:/route"` -> `KnowledgeBase.tsx` navigiert (nur einfache interne Routen).
-Hilfe-Fenster zeigt «▶ Tutorial ansehen», wenn `help.TUTORIALS` den Screen kennt. Erstes: Show Experiment (`tt_show_experiment`).
+Hilfe-Fenster zeigt «▶ Tutorial ansehen», wenn `help.TUTORIALS` den Screen kennt. **Nur relevante Tutorials** (Nutzerentscheid 2026-12-01): `Module.features` (eines davon genügt) / `min_level` / `superuser` im Katalog; `kb.allowed_keys(user)` = gleiche Regel wie die Seitenleiste (`feature_access.decide`, Superuser sehen alles) filtert Liste, `/api/kb/module`, die Seiten unter `/kb-assets/<key>.html|_texts.js` (geteilte Dateien bleiben offen), den Hilfe-Link und KB-Treffer der Hilfesuche. Neues Tutorial: Rechte gleich mit eintragen. Tests `test_kb.py`. Erstes: Show Experiment (`tt_show_experiment`).
 Tests: Desktop `test_onboarding.py::test_tripplet_tutorials`, Web `test_help.py::test_screen_help_links_its_tutorial`.
 Tutorial-Liste (Nutzerentscheid 2026-11-30: Gruppe für Gruppe; Gruppe = Kategorie `tt_*` unter "Arbeiten mit TrippleT"):
 A. Grundlagen: ✅ Erste Schritte `tt_first_steps` (Seitenleiste, Suche Strg+F, Zuletzt geöffnet, Glocke, F1, Einstellungen/Darstellung, Handy).

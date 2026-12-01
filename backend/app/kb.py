@@ -21,12 +21,51 @@ from .deps import current_user
 from ui import onboarding_catalog as cat  # noqa: E402  (Qt-free)
 from db.connection import fetch_all  # noqa: E402
 from db.usage_log import log_usage_event  # noqa: E402
+from db import feature_access as fa  # noqa: E402
 
 router = APIRouter(prefix="/api/kb")
 assets_router = APIRouter()
 
 ASSETS_DIR = core.CORE_PATH / "assets" / "onboarding"
 _QUIZ_DETAIL = re.compile(r"^(\S+)\s+(\d+)/(\d+)\b")
+
+
+def _rules(user: Dict[str, Any]) -> Dict[str, Any]:
+    uid = user.get("id")
+    return fa.rules_for(int(uid) if uid is not None else None, int(user.get("access_level") or 0))
+
+
+def allowed_keys(user: Dict[str, Any]) -> set:
+    """Keys of the modules this user may see. Web tutorials (Module.features / min_level / superuser) follow
+    the same rule as the sidebar (feature_access: superuser > person > group > default); a tutorial with
+    several features is shown when one of them is allowed. All other modules are for everybody."""
+    level = int(user.get("access_level") or 0)
+    rules: Optional[Dict[str, Any]] = None
+    out = set()
+    for m in cat.MODULES:
+        if level >= fa.SUPERUSER_LEVEL:
+            out.add(m.key)
+            continue
+        if m.superuser or level < m.min_level:
+            continue
+        if m.features:
+            if rules is None:
+                rules = _rules(user)
+            if not any(fa.decide(k, level, rules["user"], rules["groups"]) for k in m.features):
+                continue
+        out.add(m.key)
+    return out
+
+
+_MODULE_KEYS = {m.key for m in cat.MODULES}
+
+
+def _asset_module(name: str) -> Optional[str]:
+    """The module a page file belongs to (<key>.html, <key>_texts.js) - None for shared files."""
+    for suffix in (".html", "_texts.js"):
+        if name.endswith(suffix) and name[: -len(suffix)] in _MODULE_KEYS:
+            return name[: -len(suffix)]
+    return None
 
 
 def _lang(lang: str) -> str:
@@ -68,11 +107,12 @@ def catalog(lang: str = "en", user: Dict[str, Any] = Depends(current_user)):
     """List of the Knowledge Base like the desktop tree: start page, then areas > categories > (folders) > modules."""
     lang = _lang(lang)
     quiz = best_quiz_results(user.get("id"))
+    ok = allowed_keys(user)
     start = next((m for m in cat.MODULES if m.key == cat.START_MODULE), None)
     areas: List[Dict[str, Any]] = []
     by_area: Dict[str, Dict[str, Any]] = {}
     for ckey, names in cat.CATEGORIES.items():
-        mods = [m for m in cat.MODULES if m.category == ckey]
+        mods = [m for m in cat.MODULES if m.category == ckey and m.key in ok]
         if not mods:
             continue
         akey = cat.CATEGORY_AREA.get(ckey, "")
@@ -98,11 +138,12 @@ def catalog(lang: str = "en", user: Dict[str, Any] = Depends(current_user)):
 
 
 @router.get("/module/{key}")
-def module(key: str, lang: str = "en", _user: Dict[str, Any] = Depends(current_user)):
-    """Title, summary and scene tabs (+ "Quiz") of one module; logs the open like the desktop."""
+def module(key: str, lang: str = "en", user: Dict[str, Any] = Depends(current_user)):
+    """Title, summary and scene tabs (+ "Quiz") of one module; logs the open like the desktop.
+    A tutorial the user may not see answers like a missing one."""
     lang = _lang(lang)
     m = next((x for x in cat.MODULES if x.key == key), None)
-    if m is None or not (ASSETS_DIR / f"{m.key}.html").is_file():
+    if m is None or m.key not in allowed_keys(user) or not (ASSETS_DIR / f"{m.key}.html").is_file():
         return JSONResponse(status_code=404, content={"code": "not_found", "detail": cat.text(cat.UI["missing"], lang)})
     return {"key": m.key, "title": cat.text(m.title, lang), "summary": cat.text(m.summary, lang),
             "scenes": cat.scene_names(m.key, lang), "url": f"/kb-assets/{m.key}.html",
@@ -147,9 +188,12 @@ _TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=ut
 
 
 @assets_router.get("/kb-assets/{name}")
-def asset(name: str, _user: Dict[str, Any] = Depends(current_user)):
-    """The module pages and their texts - only for logged-in users, only plain file names of that folder."""
-    if not _ASSET_NAME.match(name) or not (ASSETS_DIR / name).is_file():
+def asset(name: str, user: Dict[str, Any] = Depends(current_user)):
+    """The module pages and their texts - only for logged-in users, only plain file names of that folder,
+    the page of a tutorial only for users who may see it (shared files like tutorial.js for everybody)."""
+    mod = _asset_module(name) if _ASSET_NAME.match(name) else None
+    if (not _ASSET_NAME.match(name) or not (ASSETS_DIR / name).is_file()
+            or (mod is not None and mod not in allowed_keys(user))):
         return JSONResponse(status_code=404, content={"code": "not_found", "detail": "Not found."})
     return FileResponse(ASSETS_DIR / name, media_type=_TYPES[name.rsplit(".", 1)[1]],
                         headers={"Cache-Control": "no-cache"})
