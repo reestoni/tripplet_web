@@ -3,6 +3,7 @@
 $ErrorActionPreference = "Stop"
 $py = "C:\Users\soj\AppData\Local\Programs\Python\Python312\python.exe"
 $root = $PSScriptRoot
+& "$root\ensure_packages.ps1" -Python $py
 $env:TRIPPLET_MODE = "dev_local"
 if (-not (Test-Path "$root\frontend\dist\index.html")) {
   Push-Location "$root\frontend"; npm.cmd run build; Pop-Location

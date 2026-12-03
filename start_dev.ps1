@@ -3,6 +3,7 @@
 $ErrorActionPreference = "Stop"
 $py = "C:\Users\soj\AppData\Local\Programs\Python\Python312\python.exe"
 $root = $PSScriptRoot
+& "$root\ensure_packages.ps1" -Python $py
 $env:TRIPPLET_MODE = "dev_local"
 
 Start-Process -FilePath $py -WorkingDirectory "$root\backend" `

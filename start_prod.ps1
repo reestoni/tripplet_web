@@ -6,6 +6,7 @@ param([switch]$AutoAnalyse)
 $ErrorActionPreference = "Stop"
 $py ="C:\Users\soj\AppData\Local\Programs\Python\Python312\python.exe"
 $root = $PSScriptRoot
+& "$root\ensure_packages.ps1" -Python $py
 $env:TRIPPLET_MODE = "prod"
 $env:TRIPPLET_WEB_ALLOW_PROD = "1"
 $env:TRIPPLET_WEB_INSTANCE = "local"
