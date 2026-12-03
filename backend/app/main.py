@@ -36,6 +36,8 @@ app.include_router(sensor_api.router)
 app.include_router(sensor_api.inspector_router)
 from . import sensor_live_api  # noqa: E402  (YarnScope Live, 2026-11-23)
 app.include_router(sensor_live_api.router)
+from . import garnsensor_api  # noqa: E402  (Garnsensor P1, 2026-12-03)
+app.include_router(garnsensor_api.router)
 
 # automatic YarnScope analysis of new TDMS files (yarnscope_auto.py; only with TRIPPLET_WEB_AUTO_ANALYSE=1 and prod)
 from . import yarnscope_auto  # noqa: E402

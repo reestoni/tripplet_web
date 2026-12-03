@@ -559,6 +559,29 @@ Düse; keine Düse = kein Kasten; ◀ ▶; Strg+Klick = gross im neuen Tab, Spur
 `m-small`). Machine Data: Düsenzeile bekommt `jimg` (Datei-ID) -> `HoverImage` zeigt Bild + Text. Zeichnungen sind vertraulich (Datenampel rot):
 nie selbst ansehen, mit Dummy-Bildern testen. Tests `tests/test_jet_drawing.py`.
 
+**Garnsensor P1** (2026-12-03, nur Web + gemeinsame Logik, Nutzerauftrag; Paket vom Nutzer freigegeben, Datenampel): eigener optischer
+Sensor (Teensy 4.1, USB-Seriell, 2 Kanäle A/B mit **10 mm Abstand**, je 200 kHz, Binärprotokoll v1: Frames A5 5A + Typ DATA/TEXT/EVENT/END,
+Zähler, Sample-Index, CRC-32; Befehle ID?/STATUS?/TARA/DARK/START/STOP). Logik Qt-frei im Desktop-Repo `ui/yarnscope/garnsensor/`:
+`protocol.py` (Parser), `device.py` (`GarnsensorDevice`, `find_ports` = VID 0x16C0), `mock_device.py` (simuliertes Gerät auf Byte-Ebene +
+synthetisches Garn, Tests), `recorder.py` (HDF5, SWMR - nach Absturz lesbar), `live_speed.py` (Geschwindigkeit wie YarnScope Live:
+`sensor_pair.find_delay` pro 0.1 s, auf 50 kHz gemittelt - die leere Testaufnahme zeigt ~58 kHz Störung auf beiden Kanälen -, Güte >= 0.5,
+beide Richtungen, Start nach 3 stimmigen Blöcken, Auto-Stopp bei 101.5 m), `evaluation.py` (0.2-mm-Raster, 0.5 m Vorlauf + 100 m; A und B
+**nach Rauschen gewichtet** gemittelt (A ist ~3x lauter, ein einfacher Durchschnitt wäre schlechter als B allein) -> `/length` in der Datei),
+`calibration.py` (**Platzhalter** `WIRE_PLACEHOLDER_MM = 0.5`, `WIRE_IS_PLACEHOLDER = True` - Nutzer liefert den Draht mit genauem
+Durchmesser nach), `session.py` (ein Gerät pro Prozess, Lauf-Thread, `view()` für die Seite). YarnScope liest `.h5` wie TDMS
+(`dty_tdms_reader` -> `evaluation.read_profile`, `dty_service.SIGNAL_SUFFIXES`, Längen in mm statt Punkten: `dty_analysis.pts_for_mm`/
+`min_seg_pts_for`); Stabilitätswerte (ML auf Sensoptic-Daten trainiert) aus P1-Dateien nur zum Vergleich (`_stab_compare`, nicht gespeichert).
+Web `app/garnsensor_api.py` (`/api/garnsensor/status|connect|disconnect|tara|start|stop|calibration/wire`, PUT `/calibration` nur Superuser),
+Datei `<Serie>_<V>_<JJJJMMTT_HHMMSS>.h5` im DTY-Ordner (vorhandene -> 409 `exists`, dann `_replaced`), danach Auswertung + `analyse_trial` +
+`save_analysis` + `db/garnsensor.save_measurement`. Frontend: Umschalter "Sensoptic (NI-Box) / Garnsensor P1" oben im Messfenster
+(`SensorMeasure.tsx`, localStorage `device`), Panel `components/GarnsensorP1.tsx` (Live-Signal A/B, Länge, Speed, Güte, Ergebnis,
+Kalibrierung vorbereitet), Texte `gs.*`. **Simuliertes Gerät nur in dev_local**, Dateien LOKAL (`sim_folder()`, `%LOCALAPPDATA%\TrippleT\garnsensor_sim`)
+- nie auf H: (der DTY-Ordner von dev_local IST die echte Freigabe). Der Server muss auf dem Laptop mit dem P1 laufen (wie die NI-Box).
+Automatisches Messen beim Speichern der Spannung bleibt bei der NI-Box. Die automatische Analyse nimmt im DTY-Ordner auch `.h5`.
+Tabellen `tblGarnsensorDevice`, `tblGarnsensorMeasurement` nur über `tools/garnsensor_migration.py` (Desktop-Repo; ohne Tabellen wird trotzdem
+gemessen und analysiert). Tests: Desktop `test_garnsensor.py` (inkl. echter Leeraufnahme `tests/data/garnsensor_test_20261203_102312.h5`),
+Web `test_garnsensor_api.py`.
+
 **Series Requests** (2026-11-30, nur Web + gemeinsame Logik, Nutzerentscheid): der Experiment Request ist die **Klammer** (eine pro
 Experiment, Tabelle/Status 1-4 unverändert); darunter Series Requests (meist ein Garn, nicht zwingend) mit eigenem Status, Fassungen
 (v1, Korrektur v1.1, Nachschärfen v2) und Stempel an der Trial Series («B v2»); Serien ohne Series Request bleiben erlaubt.
@@ -630,6 +653,8 @@ H. Für Superuser (Kategorie `tt_superuser`): ✅ Für Superuser `tt_superuser` 
 
 ## Offene Punkte
 
+- **Garnsensor-P1-Tabellen** (`tblGarnsensorDevice`, `tblGarnsensorMeasurement`, `tools/garnsensor_migration.py`): auf dev_local
+  angelegt 2026-12-03; **dev/prod noch offen** (nur auf ausdrückliche Freigabe).
 - ✅ **Series-Request-Tabellen auf dev + prod am 2026-11-30 angelegt und Altdaten übernommen** (Nutzerfreigabe,
   `tools/series_requests_migration.py`, siehe "Series Requests").
 - ✅ **DB-Änderungen auf dev/prod am 2026-11-16 ausgeführt** (Nutzerfreigabe): `tblCanvasBoard` und `tblSeriesConclusion` auf dev +

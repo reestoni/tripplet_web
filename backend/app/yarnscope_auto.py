@@ -105,9 +105,10 @@ def _candidates(svc: Any, now: float) -> Dict[int, Dict[str, float]]:
     if not base.exists():
         return out
     lo, hi = now - max_age_s(), now - settle_s()
+    suffixes = tuple(getattr(svc, "SIGNAL_SUFFIXES", (".tdms",)))   # DTY also reads Garnsensor P1 .h5 files
     with os.scandir(base) as it:
         for e in it:
-            if not e.name.lower().endswith(".tdms"):
+            if not e.name.lower().endswith(suffixes):
                 continue
             try:
                 mt = e.stat().st_mtime

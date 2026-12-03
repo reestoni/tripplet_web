@@ -472,6 +472,19 @@ button.sb-brand { background: none; border: none; cursor: pointer; font: inherit
 .ms-warn { color: #b03a2e; }
 .ms-ask { border: 1px solid #e8c46a; background: #fff8e1; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
 .ms-ask p { margin: 4px 0; }
+/* Garnsensor P1 in the measuring window (GarnsensorP1.tsx, 2026-12-03) */
+.gs-switch { margin-bottom: 8px; }
+.gs-badge { background: #fff3cd; color: #7a5b00; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+.gs-check { display: inline-flex; align-items: center; gap: 4px; font-weight: normal; }
+.gs-live { margin: 8px 0; }
+.gs-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.gs-tiles > div { display: flex; flex-direction: column; border: 1px solid #e4e7eb; border-radius: 6px; padding: 6px 8px; }
+.gs-tiles b { font-size: 16px; }
+.gs-plot { width: 100%; height: 120px; border: 1px solid #e4e7eb; border-radius: 6px; background: #fbfcfd; }
+.gs-key.a { color: #1D983A; } .gs-key.b { color: #2b6cb0; }
+.gs-cal { margin: 10px 0; } .gs-cal summary { cursor: pointer; font-weight: 600; } .gs-cal .ms-row { margin: 6px 0; }
+.gs-cal input[type="text"], .gs-panel .ms-row input[type="text"] { width: 80px; }
+@media (max-width: 599px) { .gs-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 599px) { .ms-form { grid-template-columns: 1fr; gap: 4px; } .ms-form > label { margin-top: 6px; } }
 .ys-bar { flex: 0 0 260px; height: 10px; border-radius: 5px; background: #e2e8e3; overflow: hidden; }
 .ys-bar > div { height: 100%; background: var(--accent); transition: width 0.4s; }

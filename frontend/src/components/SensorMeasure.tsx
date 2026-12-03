@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { request, ApiError } from "../api";
 import { useI18n } from "../i18n";
 import { FloatingWindow } from "./RequestPopup";
+import { GarnsensorPanel, garnsensorBusy } from "./GarnsensorP1";
 
 /* "📏 Messen" in Show Experiment (Nutzerwunsch 2026-11-20, F&E feasibility): YarnScope measuring straight from the
    NI box instead of Sensoft - box + sensor, empty value (no yarn), trial, measure. After a measurement the next
@@ -32,7 +33,9 @@ type Job = { id: string; vno: number; done: number; total: number; queued: boole
   result: Result | null; error: ErrJson | null };
 
 const PREF = "tripplet.sensorMeasure";
-type Prefs = { box?: string; sensor?: string; kind?: "dty" | "aty"; length?: number; second?: string; distance?: string; auto?: boolean };
+type Prefs = { box?: string; sensor?: string; kind?: "dty" | "aty"; length?: number; second?: string; distance?: string; auto?: boolean;
+  /** which sensor: Sensoptic heads on the NI box, or the own Garnsensor P1 (2026-12-03) */
+  device?: "ni" | "p1" };
 const loadPrefs = (): Prefs => { try { return JSON.parse(localStorage.getItem(PREF) || "{}"); } catch { return {}; } };
 const savePrefs = (p: Prefs) => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch { /* storage blocked */ } };
 /** "Measure automatically when the jet tension is saved" (2026-11-24, ui/yarnscope/auto_measure.py) - per browser */
@@ -162,6 +165,8 @@ export function SensorMeasureDialog({ seriesId, onClose, onMeasured, auto, onAut
   const [err, setErr] = useState<string | null>(null);
   const [ask, setAsk] = useState<string | null>(null);   // "exists": file name, waiting for "measure again"
   const [autoOn, setAutoOn] = useState(!!prefs.current.auto);
+  // the automatic measurement after the tension save stays on the NI box (P1 not wired there yet)
+  const [device, setDevice] = useState<"ni" | "p1">(auto ? "ni" : prefs.current.device ?? "ni");
   const alive = useRef(true);
   const jobId = useRef<string | null>(null);
   const autoDone = useRef<number | null>(null);
@@ -270,6 +275,7 @@ export function SensorMeasureDialog({ seriesId, onClose, onMeasured, auto, onAut
     autoDone.current = auto.n;
     if (busy) { setErr(t("ms.autoBusy")); return; }
     if (!setup.trials.some((x) => x.trial_id === auto.trial_id)) return;
+    setDevice("ni");
     pick(setup, auto.trial_id);
     void doMeasure(auto.replace, auto.trial_id, true);
   }, [auto?.n, setup]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -279,9 +285,31 @@ export function SensorMeasureDialog({ seriesId, onClose, onMeasured, auto, onAut
   const noBox = setup && !setup.boxes.length;
   const ready = !!setup?.can_write && !!box && !!sens && !!trial && !busy;
 
+  const chooseDevice = (d: "ni" | "p1") => {
+    if (busy) return;
+    setDevice(d);
+    prefs.current = { ...loadPrefs(), device: d };
+    savePrefs(prefs.current);
+  };
+  const deviceSwitch = (
+    <div className="ms-row jr-seg gs-switch">
+      <button className={device === "ni" ? "on" : ""} disabled={!!busy} onClick={() => chooseDevice("ni")}>{t("gs.devNi")}</button>
+      <button className={device === "p1" ? "on" : ""} disabled={!!busy} onClick={() => chooseDevice("p1")}>{t("gs.devP1")}</button>
+    </div>);
+  if (device === "p1") {
+    const closeP1 = async () => { if (await garnsensorBusy() && !window.confirm(t("gs.closeAsk"))) return; onClose(); };
+    return (
+      <FloatingWindow title={t("ms.title")} onClose={() => void closeP1()} className="ms-float">
+        {deviceSwitch}
+        <GarnsensorPanel seriesId={seriesId} onMeasured={onMeasured} />
+        <div className="modal-buttons"><button className="btn-plain" onClick={() => void closeP1()}>{t("cm.close")}</button></div>
+      </FloatingWindow>);
+  }
+
   return (
     // floating, not modal (Nutzerwunsch 2026-11-23): the table behind it stays editable between the trials
     <FloatingWindow title={t("ms.title")} onClose={close} className="ms-float">
+      {deviceSwitch}
       <p className="muted small">{t("ms.intro")}</p>
       {!setup && !err && <p className="muted">{t("se.loading")}</p>}
       {setup && (

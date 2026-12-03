@@ -36,6 +36,11 @@ html[data-night] .imp-bar { background: #1f2530; }
 html[data-night] .ms-step { border-top: 1px solid #28303f; border-bottom: 1px solid #28303f; }
 html[data-night] .ms-warn { color: #db7f76; }
 html[data-night] .ms-ask { border: 1px solid #77622d; background: #413716; }
+html[data-night] .gs-badge { background: #463b18; color: #f3da91; }
+html[data-night] .gs-tiles > div { border: 1px solid #28303f; }
+html[data-night] .gs-plot { border: 1px solid #28303f; background: #161a23; }
+html[data-night] .gs-key.a { color: #6de389; }
+html[data-night] .gs-key.b { color: #74a7dd; }
 html[data-night] .ys-bar { background: #202632; }
 html[data-night] .ysb-st.ok { color: #75e090; }
 html[data-night] table.pivot td.invalid { background: #461717 !important; }

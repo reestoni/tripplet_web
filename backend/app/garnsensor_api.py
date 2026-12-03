@@ -1,0 +1,345 @@
+"""garnsensor_api.py - Garnsensor P1 (own optical yarn sensor, Teensy 4.1) from Show Experiment (Auftrag 2026-12-03).
+
+Logic: ui/yarnscope/garnsensor/ in the desktop repo (Qt-free). Like the NI box (sensor_api.py) the SERVER talks to the
+device over USB - so this works only while the web server runs on the laptop the sensor hangs on. One device / one
+session per server process (session.session()).
+
+Flow on the page (like Sensoft / the NI measurement): connect -> tara (no yarn, lid closed; also the button on the
+device) -> start (yarn running) -> live view (polling /status) -> automatic stop at 101.5 m (or Stop) -> the file is
+evaluated (0.2 mm, 100 m), analysed like every YarnScope file and saved (tbllabordtyomat + tblGarnsensorMeasurement).
+
+The browser sends only choices: series + trial id (checked against the series, no reference samples), port out of the
+ports found, replace yes/no. File: <DTY folder>/<series>_<trial no>_<YYYYmmdd_HHMMSS>.h5 (the YarnScope tab and the
+automatic analysis find it like a TDMS). An existing file of the trial -> 409 exists, again with replace = the old one
+goes to _replaced (never deleted).
+
+Simulated device (no hardware): only in dev_local (TRIPPLET_MODE) - its files go to a LOCAL folder (sim_folder(),
+%LOCALAPPDATA%\\TrippleT\\garnsensor_sim), never onto the share (dev_local's DTY folder is the real H: folder), so
+neither the tabs nor the automatic analysis ever see a fake signal.
+
+Rights: write access (level 2) to connect / tara / measure; stop = whoever started it or a superuser; calibration saved
+by superusers only (it changes every later measurement of the device).
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import os
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from . import core  # noqa: F401
+from .deps import current_user
+from .user_context import reset, set_user
+
+from db import garnsensor as gdb  # noqa: E402
+from db import trial_actions as ta  # noqa: E402
+from ui.yarnscope import sensor_measure as sm  # noqa: E402
+from ui.yarnscope.garnsensor import calibration as cal_mod  # noqa: E402
+from ui.yarnscope.garnsensor import device as dev_mod  # noqa: E402
+from ui.yarnscope.garnsensor import live_speed  # noqa: E402
+from ui.yarnscope.garnsensor import session as sess_mod  # noqa: E402
+
+router = APIRouter(prefix="/api/garnsensor")
+
+SIM_ENV = "TRIPPLET_GARNSENSOR_SIM_DIR"
+STOP_RANGE = (1.0, 5000.0)
+
+
+def _err(status: int, code: str, detail: str, **vars: Any) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"code": code, "detail": detail, "vars": vars})
+
+
+def _derr(e: dev_mod.DeviceError) -> JSONResponse:
+    status = {"busy": 409, "no_device": 404, "no_pyserial": 503, "open_failed": 409, "not_connected": 409,
+              "no_tara": 409, "lost": 502, "no_answer": 504}.get(e.code, 400)
+    return _err(status, e.code, e.detail, **e.vars)
+
+
+def _is_super(user: Dict[str, Any]) -> bool:
+    return int(user.get("access_level") or 0) >= 4
+
+
+def simulation_allowed() -> bool:
+    return os.environ.get("TRIPPLET_MODE") == "dev_local"
+
+
+def _ports():
+    try:
+        return dev_mod.find_ports(), None
+    except dev_mod.DeviceError as e:
+        return [], {"code": e.code, "detail": e.detail}
+
+
+@router.get("/status")
+def status(series_id: Optional[int] = None, user: Dict[str, Any] = Depends(current_user)):
+    """Ports, session (state, tara, live values, last result), trials of the series (with existing DTY files)."""
+    s = sess_mod.session()
+    v = s.view()
+    out: Dict[str, Any] = {"can_write": ta.can_edit_trials(user), "is_superuser": _is_super(user),
+                           "simulation": simulation_allowed(), "tables": gdb.tables_ready(), **v,
+                           "stop_m": live_speed.STOP_M, "wire_placeholder_mm": cal_mod.WIRE_PLACEHOLDER_MM,
+                           "wire_is_placeholder": cal_mod.WIRE_IS_PLACEHOLDER}
+    run = s.run or {}
+    ctx = run.get("context") or {}
+    out["mine"] = bool(ctx.get("user_id") == user.get("id") or _is_super(user)) if run else True
+    if v["state"] in ("disconnected",):
+        out["ports"], out["port_error"] = _ports()
+    if series_id is not None:
+        out["trials"] = sm.trials_for(int(series_id))
+    return out
+
+
+class ConnectBody(BaseModel):
+    port: Optional[str] = None
+    simulate: bool = False
+    sim_speed: float = 600.0
+    sim_yarn: bool = True
+
+
+@router.post("/connect")
+def connect(body: ConnectBody, user: Dict[str, Any] = Depends(current_user)):
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    s = sess_mod.session()
+    try:
+        if body.simulate:
+            if not simulation_allowed():
+                return _err(403, "sim_not_allowed", "The simulated device exists only in dev_local.")
+            from ui.yarnscope.garnsensor.mock_device import MockSerial
+            speed = max(30.0, min(float(body.sim_speed or 600.0), 1200.0))
+            ident = s.connect(serial_obj=MockSerial(speed_m_min=speed, ramp_s=1.0, wobble_pct=1.0,
+                                                    yarn_in=bool(body.sim_yarn)), simulated=True)
+        else:
+            ports, _e = _ports()
+            if body.port and body.port not in [p["port"] for p in ports]:
+                return _err(404, "no_device", "Port not found.", port=body.port)
+            ident = s.connect(port=body.port or None)
+            try:
+                gdb.ensure_device(ident.get("serial", ""))
+            except Exception:  # noqa: BLE001 - the device row is a convenience
+                pass
+        s.calibration = gdb.device_calibration(ident.get("serial")) if not s.simulated else cal_mod.Calibration()
+        return s.view()
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+
+
+@router.post("/disconnect")
+def disconnect(user: Dict[str, Any] = Depends(current_user)):
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    try:
+        sess_mod.session().disconnect()
+        return {"ok": True}
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+
+
+@router.post("/tara")
+def tara(user: Dict[str, Any] = Depends(current_user)):
+    """Dark + empty value per channel - no yarn in the slit, lid closed. ~1 s."""
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    s = sess_mod.session()
+    try:
+        s.do_tara()
+        return s.view()
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+
+
+class StartBody(BaseModel):
+    series_id: int
+    trial_id: int
+    replace: bool = False
+    stop_m: Optional[float] = None
+
+
+def sim_folder() -> Path:
+    """Files of the simulated device: local, never on the file share."""
+    if os.environ.get(SIM_ENV):
+        return Path(os.environ[SIM_ENV])
+    import tempfile
+    return Path(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()) / "TrippleT" / "garnsensor_sim"
+
+
+def _folder(simulated: bool) -> Path:
+    return sim_folder() if simulated else sm.tdms_folder("dty")
+
+
+@router.post("/start")
+def start(body: StartBody, user: Dict[str, Any] = Depends(current_user)):
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    s = sess_mod.session()
+    trial = next((t for t in sm.trials_for(body.series_id) if t["trial_id"] == body.trial_id), None)
+    if not trial:
+        return _err(404, "not_found", "Trial not in this series.")
+    stop_m = live_speed.STOP_M if body.stop_m is None else float(body.stop_m)
+    if not (STOP_RANGE[0] <= stop_m <= STOP_RANGE[1]):
+        return _err(400, "bad_length", "Length out of range.", lo=STOP_RANGE[0], hi=STOP_RANGE[1])
+    if s.state not in ("ready",) and not (s.state == "done" and s.tara):
+        if s.state in ("measuring", "stopping", "evaluating", "calibrating"):
+            return _err(409, "busy", "A measurement is running.")
+        if s.state == "disconnected":
+            return _err(409, "not_connected", "Not connected.")
+        return _err(409, "no_tara", "Tara first (no yarn, lid closed).")
+    folder = _folder(s.simulated)
+    replaced = None
+    if not s.simulated:
+        old = sm.existing_file(body.series_id, trial["vno"], "dty")
+        if old is not None and not body.replace:
+            return _err(409, "exists", f"{old.name} exists", file=old.name)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        return _err(503, "folder_missing", str(e), folder=str(folder))
+    if not s.simulated and body.replace:
+        old = sm.existing_file(body.series_id, trial["vno"], "dty")
+        if old is not None:
+            replaced = sm.move_replaced(old).name
+    name = f"{int(body.series_id)}_{int(trial['vno'])}_{_dt.datetime.now():%Y%m%d_%H%M%S}.h5"
+    path = folder / name
+    who = {"id": user.get("id"), "username": user.get("username")}
+    context = {"series_id": body.series_id, "trial_id": body.trial_id, "vno": trial["vno"], "user_id": user.get("id"),
+               "username": user.get("username"), "replaced": replaced, "simulated": s.simulated}
+    attrs = {"trial_series_id": body.series_id, "trial_id": body.trial_id, "trial_no": trial["vno"],
+             "operator": user.get("username"), "yarn": _yarn_name(body.series_id)}
+
+    def finished(result: Dict[str, Any]) -> Dict[str, Any]:
+        return _evaluate_and_save(result, attrs, body.series_id, body.trial_id, who, dict(user))
+    try:
+        s.start(path, attrs, context, stop_m=stop_m, on_finished=finished)
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+    return s.view()
+
+
+def _yarn_name(series_id: int) -> Optional[str]:
+    """Yarn(s) of the series (per ply) for the file attribute "yarn"."""
+    try:
+        from db.connection import fetch_all
+        ids = [int(r["YarnID"]) for r in ta.series_ply_yarns(int(series_id)) if r.get("YarnID")]
+        if not ids:
+            return None
+        rows = fetch_all(f"SELECT Name FROM tblYarn WHERE ID IN ({','.join('?' * len(ids))})", ids)
+        return " / ".join(str(r["Name"]) for r in rows if r.get("Name")) or None
+    except Exception:  # noqa: BLE001 - only an attribute in the file
+        return None
+
+
+def _evaluate_and_save(result: Dict[str, Any], attrs: Dict[str, Any], series_id: int, trial_id: int,
+                       who: Dict[str, Any], user: Dict[str, Any]) -> Dict[str, Any]:
+    """Run thread, after the file is closed: evaluation (0.2 mm / 100 m) -> YarnScope analysis -> database.
+    An invalid run (cable pulled, overrun, no speed) is kept as a file but not analysed."""
+    from ui.yarnscope import dty_service
+    from ui.yarnscope.garnsensor import evaluation
+    token = set_user(user)
+    out: Dict[str, Any] = {}
+    try:
+        path = result["path"]
+        ok_run = result.get("stop_reason") in ("length", "manual", "time") and \
+            "no_speed" not in (result.get("checks") or {}).get("flags", [])
+        ev = None
+        if ok_run:
+            ev = evaluation.evaluate(path)
+            out["evaluation"] = ev
+        analysis: Dict[str, Any] = {"saved": False}
+        if ev and ev.get("ok"):
+            try:
+                _res, vals = dty_service.analyse_trial(Path(path), int(trial_id))
+                analysis.update(fpm=vals.get("FPm"), cv=vals.get("CV_FP"), rapport_cv=vals.get("RapportCV"),
+                                stab_compare=vals.get("_stab_compare"))
+                analysis["saved"] = bool(dty_service.save_analysis(int(trial_id), vals, who))
+            except Exception as e:  # noqa: BLE001 - shown on the page
+                analysis["error"] = str(e)[:300]
+        out["analysis"] = analysis
+        file_attrs = {**attrs}
+        try:
+            import h5py
+            with h5py.File(path, "r") as f:
+                file_attrs.update({k: (v.item() if hasattr(v, "item") else v) for k, v in f.attrs.items()})
+        except Exception:  # noqa: BLE001
+            pass
+        summary = dict(ev or {})
+        summary.update({k: analysis.get(k) for k in ("fpm", "cv", "rapport_cv", "stab_compare")})
+        try:
+            out["measurement_id"] = gdb.save_measurement(trial_id=trial_id, series_id=series_id, result=result,
+                                                         attrs=file_attrs, evaluation=summary if ev else None,
+                                                         user_id=who.get("id"))
+        except Exception as e:  # noqa: BLE001
+            out["db_error"] = str(e)[:300]
+    finally:
+        reset(token)
+    return out
+
+
+@router.post("/stop")
+def stop(user: Dict[str, Any] = Depends(current_user)):
+    s = sess_mod.session()
+    ctx = (s.run or {}).get("context") or {}
+    if ctx and ctx.get("user_id") != user.get("id") and not _is_super(user):
+        return _err(403, "not_yours", "Only who started the measurement (or a superuser) can stop it.")
+    s.stop("manual")
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------------------------------ calibration (prepared)
+class WireBody(BaseModel):
+    wire_mm: float
+    seconds: float = 1.0
+
+
+@router.post("/calibration/wire")
+def calibration_wire(body: WireBody, user: Dict[str, Any] = Depends(current_user)):
+    """Wire of known diameter lying still in the slit (after a tara without it) -> transmission per channel and the
+    calibration it gives. Nothing is saved here."""
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    if not (0.02 <= body.wire_mm <= 1.9):
+        return _err(400, "bad_wire", "Wire diameter out of range.", lo=0.02, hi=1.9)
+    s = sess_mod.session()
+    if not s.tara:
+        return _err(409, "no_tara", "Tara first (without the wire).")
+    try:
+        raw = s.capture(body.seconds)
+        tau = cal_mod.static_transmission(raw["a"], raw["b"], s.tara)
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+    except ValueError as e:
+        return _err(400, "bad_signal", str(e))
+    res = cal_mod.wire_result(tau, float(body.wire_mm), s.calibration)
+    res["tau"] = tau
+    res["current"] = {"source": s.calibration.source, "spacing_mm": s.calibration.spacing_mm}
+    return res
+
+
+class CalibrationBody(BaseModel):
+    calibration: Optional[Dict[str, Any]] = None     # from /calibration/wire
+    spacing_mm: Optional[float] = None
+
+
+@router.put("/calibration")
+def calibration_save(body: CalibrationBody, user: Dict[str, Any] = Depends(current_user)):
+    if not _is_super(user):
+        return _err(403, "superuser", "Superusers only.")
+    s = sess_mod.session()
+    if s.dev is None or s.simulated:
+        return _err(409, "not_connected", "Connect the real device first.")
+    serial = (s.dev.ident or {}).get("serial", "")
+    cal = s.calibration
+    if body.calibration:
+        import json
+        cal = cal_mod.Calibration.from_json(json.dumps(body.calibration))
+    if body.spacing_mm is not None:
+        if not (5.0 <= float(body.spacing_mm) <= 20.0):
+            return _err(400, "bad_spacing", "Spacing out of range.", lo=5, hi=20)
+        cal.spacing_mm = float(body.spacing_mm)
+    if not gdb.save_calibration(serial, cal, user.get("id")):
+        return _err(503, "no_tables", "The Garnsensor tables are missing (migration).")
+    s.calibration = cal
+    return s.view()
