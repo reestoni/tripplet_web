@@ -582,6 +582,16 @@ Tabellen `tblGarnsensorDevice`, `tblGarnsensorMeasurement` nur über `tools/garn
 gemessen und analysiert). Tests: Desktop `test_garnsensor.py` (inkl. echter Leeraufnahme `tests/data/garnsensor_test_20261203_102312.h5`),
 Web `test_garnsensor_api.py`.
 
+**Garnsensor P2** (2026-12-04, Nutzerauftrag; Handgerät, gleiche Platine/Kopf wie P1): Firmware im Ordner des Nutzers
+`C:\python\garnsensor\Garnsensor_P2_Firmware` (kein Git-Repo, Sicherung als Kopie in `tripplet_project/firmware/`; `LIESMICH.md`): Abtastung/Protokoll aus P1, Geschwindigkeit
+(`speed.cpp` = live_speed + find_delay per FFT 16384, beide Kanäle in einer komplexen FFT), Auswertung auf dem Teensy (`evaluate.cpp` =
+evaluation.py + analyze_series, in Durchgängen über die SD-Karte, Ringpuffer als Arbeitsspeicher), eigener Display-Treiber an **SPI1**
+(`tft.cpp`; ILI9341_t3 kann auf T4 nur SPI0 = ADCs), SD `/GS/M00001/` (raw.bin, speed.bin, length.bin, diam.f32, meta.json, result.json).
+USB wie P1 (`ID,GARNSENSOR,P2,...` -> `session.py` übernimmt das Modell als Attribut `device`) + `CONFIG?`/`SET`/`TIME`/`LAST?`.
+Import nach TrippleT: `ui/yarnscope/garnsensor/p2_import.py` + `tools/garnsensor_p2_import.py --out <Ordner>` (schreibt nur dorthin;
+.h5 im P1-Format, PC-Auswertung `/length`, Teensy-Profil `/p2/diameter_um`, Vergleich). Algorithmen in Python nachgebaut und gegen
+TrippleT identisch; der C++-Code ist nur kompiliert, nicht auf Hardware getestet. Tests Desktop `test_garnsensor_p2_import.py`.
+
 **Series Requests** (2026-11-30, nur Web + gemeinsame Logik, Nutzerentscheid): der Experiment Request ist die **Klammer** (eine pro
 Experiment, Tabelle/Status 1-4 unverändert); darunter Series Requests (meist ein Garn, nicht zwingend) mit eigenem Status, Fassungen
 (v1, Korrektur v1.1, Nachschärfen v2) und Stempel an der Trial Series («B v2»); Serien ohne Series Request bleiben erlaubt.
