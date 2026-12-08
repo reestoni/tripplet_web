@@ -32,7 +32,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from . import core  # noqa: F401
-from .deps import current_user
+from .deps import current_user, require_feature
 from .user_context import reset, set_user
 
 from db import garnsensor as gdb  # noqa: E402
@@ -44,6 +44,7 @@ from ui.yarnscope.garnsensor import live_speed  # noqa: E402
 from ui.yarnscope.garnsensor import session as sess_mod  # noqa: E402
 
 router = APIRouter(prefix="/api/garnsensor")
+_inspector = require_feature("tdms_inspector")
 
 SIM_ENV = "TRIPPLET_GARNSENSOR_SIM_DIR"
 STOP_RANGE = (1.0, 5000.0)
@@ -171,6 +172,17 @@ def _folder(simulated: bool) -> Path:
     return sim_folder() if simulated else sm.tdms_folder("dty")
 
 
+def _not_ready(s) -> Optional[JSONResponse]:
+    """None when a run may start: connected and tara done (a finished run keeps its tara)."""
+    if s.state in ("ready",) or (s.state == "done" and s.tara):
+        return None
+    if s.state in ("measuring", "stopping", "evaluating", "calibrating"):
+        return _err(409, "busy", "A measurement is running.")
+    if s.state == "disconnected":
+        return _err(409, "not_connected", "Not connected.")
+    return _err(409, "no_tara", "Tara first (no yarn, lid closed).")
+
+
 @router.post("/start")
 def start(body: StartBody, user: Dict[str, Any] = Depends(current_user)):
     if not ta.can_edit_trials(user):
@@ -182,12 +194,9 @@ def start(body: StartBody, user: Dict[str, Any] = Depends(current_user)):
     stop_m = live_speed.STOP_M if body.stop_m is None else float(body.stop_m)
     if not (STOP_RANGE[0] <= stop_m <= STOP_RANGE[1]):
         return _err(400, "bad_length", "Length out of range.", lo=STOP_RANGE[0], hi=STOP_RANGE[1])
-    if s.state not in ("ready",) and not (s.state == "done" and s.tara):
-        if s.state in ("measuring", "stopping", "evaluating", "calibrating"):
-            return _err(409, "busy", "A measurement is running.")
-        if s.state == "disconnected":
-            return _err(409, "not_connected", "Not connected.")
-        return _err(409, "no_tara", "Tara first (no yarn, lid closed).")
+    bad = _not_ready(s)
+    if bad is not None:
+        return bad
     folder = _folder(s.simulated)
     replaced = None
     if not s.simulated:
@@ -275,6 +284,82 @@ def _evaluate_and_save(result: Dict[str, Any], attrs: Dict[str, Any], series_id:
             out["db_error"] = str(e)[:300]
     finally:
         reset(token)
+    return out
+
+
+# ------------------------------------------------------------------ free measurement (TDMS Inspector, Nutzerwunsch 2026-12-08)
+class FreeBody(BaseModel):
+    name: str
+    stop_m: Optional[float] = None
+
+
+def _free_path(folder: Path, label: str, when: _dt.datetime) -> Path:
+    """<name>_<YYYYmmdd_HHMMSS>.h5 - never overwrite (same second -> _2, _3 ...)."""
+    base = f"{label}_{when:%Y%m%d_%H%M%S}"
+    path, n = folder / f"{base}.h5", 2
+    while path.exists():
+        path, n = folder / f"{base}_{n}.h5", n + 1
+    return path
+
+
+@router.post("/start-free")
+def start_free(body: FreeBody, user: Dict[str, Any] = Depends(_inspector)):
+    """P1 measurement with an own name, no trial, nothing in the database (like the free NI measurement of the
+    inspector): <DTY folder>/_manual/<name>_<YYYYmmdd_HHMMSS>.h5 (simulated device: sim_folder()/_manual). Neither the
+    YarnScope tabs nor the automatic analysis read _manual. After the stop the file is evaluated (0.2 mm / 100 m,
+    /length in the file) and registered with the inspector -> result.series_id, the page opens it."""
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    try:
+        label = sm.check_name(body.name)
+    except sm.MeasureError as e:
+        return _err(400, "bad_name", str(e), name=str(body.name or ""))
+    stop_m = live_speed.STOP_M if body.stop_m is None else float(body.stop_m)
+    if not (STOP_RANGE[0] <= stop_m <= STOP_RANGE[1]):
+        return _err(400, "bad_length", "Length out of range.", lo=STOP_RANGE[0], hi=STOP_RANGE[1])
+    s = sess_mod.session()
+    bad = _not_ready(s)
+    if bad is not None:
+        return bad
+    folder = _folder(s.simulated) / sm.MANUAL_DIR
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        return _err(503, "folder_missing", str(e), folder=str(folder))
+    path = _free_path(folder, label, _dt.datetime.now())
+    username = str(user.get("username") or "")
+    context = {"free": True, "name": label, "next_name": sm.next_name(label), "user_id": user.get("id"),
+               "username": username, "simulated": s.simulated}
+    attrs = {"label": label, "operator": username, "manual": 1}
+
+    def finished(result: Dict[str, Any]) -> Dict[str, Any]:
+        return _evaluate_free(result, username)
+    try:
+        s.start(path, attrs, context, stop_m=stop_m, on_finished=finished)
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+    return s.view()
+
+
+def _evaluate_free(result: Dict[str, Any], username: str) -> Dict[str, Any]:
+    """Run thread: evaluation only (writes /length into the file), then open it in the inspector for this user.
+    No YarnScope save, no database."""
+    from ui.yarnscope.garnsensor import evaluation
+    from . import tdms_inspector
+    out: Dict[str, Any] = {}
+    path = Path(result["path"])
+    ok_run = result.get("stop_reason") in ("length", "manual", "time") and         "no_speed" not in (result.get("checks") or {}).get("flags", [])
+    if ok_run:
+        try:
+            out["evaluation"] = evaluation.evaluate(str(path))
+        except Exception as e:  # noqa: BLE001 - shown on the page
+            out["evaluation_error"] = str(e)[:300]
+    try:
+        if path.exists():
+            out["series_id"] = tdms_inspector.register(path, path.name, username)
+            out["size"] = path.stat().st_size
+    except OSError:
+        pass
     return out
 
 

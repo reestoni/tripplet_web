@@ -412,10 +412,12 @@ const loadFree = (): FreePrefs => { try { return JSON.parse(localStorage.getItem
 /** "📏 Messen…" in the TDMS Inspector (Nutzerwunsch 2026-11-23): own name (e.g. 99999_34) and speed, no series and no
  *  database. The file goes to the _manual sub-folder of the DTY / ATY folder (never picked up by the automatic
  *  analysis); when it is saved the inspector opens it and the name counts up (99999_35). Server: /api/tdms-inspector/sensor */
-export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void; onMeasured: (r: FreeResult) => void }) {
+export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void;
+  onMeasured: (r: { series_id: number; file: string; size: number }) => void }) {
   const { t } = useI18n();
   const prefs = useRef(loadPrefs());
   const free = useRef(loadFree());
+  const [device, setDevice] = useState<"ni" | "p1">(prefs.current.device ?? "ni");
   const [setup, setSetup] = useState<FreeSetup | null>(null);
   const [box, setBox] = useState("");
   const [sensor, setSensor] = useState("");
@@ -513,8 +515,32 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
   const noBox = setup && !setup.boxes.length;
   const ready = !!setup?.can_write && !!box && !!sens && !busy;
 
+  // Sensoptic (NI box, TDMS) or Garnsensor P1 (.h5) - same choice as the measuring window of Show Experiment
+  const chooseDevice = (d: "ni" | "p1") => {
+    if (busy) return;
+    setDevice(d);
+    prefs.current = { ...loadPrefs(), device: d };
+    savePrefs(prefs.current);
+  };
+  const deviceSwitch = (
+    <div className="ms-row jr-seg gs-switch">
+      <button className={device === "ni" ? "on" : ""} disabled={!!busy} onClick={() => chooseDevice("ni")}>{t("gs.devNi")}</button>
+      <button className={device === "p1" ? "on" : ""} disabled={!!busy} onClick={() => chooseDevice("p1")}>{t("gs.devP1")}</button>
+    </div>);
+  if (device === "p1") {
+    const closeP1 = async () => { if (await garnsensorBusy() && !window.confirm(t("gs.closeAsk"))) return; onClose(); };
+    return (
+      <FloatingWindow title={t("ms.freeTitle")} onClose={() => void closeP1()} className="ms-float">
+        {deviceSwitch}
+        <p className="muted small">{t("gs.freeIntro", { dir: "_manual" })}</p>
+        <GarnsensorPanel free={{ onOpened: (r) => { if (r.series_id != null) onMeasured({ series_id: r.series_id, file: r.file, size: r.size ?? 0 }); } }} />
+        <div className="modal-buttons"><button className="btn-plain" onClick={() => void closeP1()}>{t("cm.close")}</button></div>
+      </FloatingWindow>);
+  }
+
   return (
     <FloatingWindow title={t("ms.freeTitle")} onClose={close} className="ms-float">
+      {deviceSwitch}
       <p className="muted small">{t("ms.freeIntro", { dir: setup?.manual_dir ?? "_manual" })}</p>
       {!setup && !err && <p className="muted">{t("app.loading")}</p>}
       {setup && (

@@ -149,3 +149,36 @@ def test_stop_by_hand(env):
     assert c.post("/api/garnsensor/stop").json()["ok"]
     s = _wait_done(c, env.sid)
     assert s["result"]["stop_reason"] == "manual"
+
+
+def test_free_measurement_to_manual_opens_in_inspector(env):
+    """TDMS Inspector "📏 Messen…" with P1 (Nutzerwunsch 2026-12-08): own name, no trial, nothing in the database;
+    the .h5 goes to <folder>/_manual, is evaluated and registered with the inspector; the name counts up."""
+    from app import tdms_inspector
+    ro = _client(0, 1)
+    assert ro.post("/api/garnsensor/start-free", json={"name": "p1_1"}).status_code == 403
+    c = _client()
+    assert c.post("/api/garnsensor/start-free", json={"name": "p1_1"}).json()["code"] == "not_connected"
+    c.post("/api/garnsensor/connect", json={"simulate": True, "sim_speed": 900})
+    c.post("/api/garnsensor/tara")
+    assert c.post("/api/garnsensor/start-free", json={"name": "../x"}).json()["code"] == "bad_name"
+    assert c.post("/api/garnsensor/start-free", json={"name": "p1_1", "stop_m": 0}).json()["code"] == "bad_length"
+    v = c.post("/api/garnsensor/start-free", json={"name": "p1_dty_09", "stop_m": 5}).json()
+    assert v["state"] == "measuring" and v["run"]["context"]["free"] is True
+    s = _wait_done(c, env.sid)
+    r = s["result"]
+    assert r["stop_reason"] == "length" and r["evaluation"]["ok"]
+    assert r["context"]["name"] == "p1_dty_09" and r["context"]["next_name"] == "p1_dty_10"
+    assert r["file"].startswith("p1_dty_09_") and r["file"].endswith(".h5") and "path" not in str(r)
+    files = list((garnsensor_api.sim_folder() / "_manual").glob("p1_dty_09_*.h5"))
+    assert len(files) == 1 and not list(garnsensor_api.sim_folder().glob("*.h5"))
+    assert not env.saved["analysis"] and not env.saved["measurement"]            # nothing in the database
+    sid = r["series_id"]
+    assert sid < 0 and tdms_inspector._files[sid]["own"] is False
+    y = c.get(f"/api/series/{sid}/yarnscope").json()                           # the inspector reads the .h5
+    assert y.get("inspector") is True
+    # same name in the same second: never overwritten
+    when = garnsensor_api._dt.datetime(2026, 12, 8, 10, 0, 0)
+    p1 = garnsensor_api._free_path(env.dty, "a", when)
+    p1.write_bytes(b"x")
+    assert garnsensor_api._free_path(env.dty, "a", when).name == "a_20261208_100000_2.h5"

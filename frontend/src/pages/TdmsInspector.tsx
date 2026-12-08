@@ -45,7 +45,7 @@ export default function TdmsInspector() {
       <p className="muted">{t("ti.info")}</p>
       <div className="ti-top">
         <button className="btn-green" disabled={busy !== null} onClick={() => input.current?.click()}>📂 {t("ti.open")}</button>
-        <input ref={input} type="file" accept=".tdms" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={input} type="file" accept=".tdms,.h5" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="btn-plain" disabled={busy !== null} title={t("ti.measureTip")} onClick={() => setMeasure(true)}>{t("ti.measure")}</button>
         <span className="muted">{busy !== null ? t("ti.uploading", { p: busy }) : file ? `${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)` : t("ti.none")}</span>
       </div>

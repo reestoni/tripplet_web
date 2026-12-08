@@ -83,7 +83,7 @@ def register(path: Path, name: str, username: str) -> int:
 @router.post("/upload")
 async def upload(file: UploadFile = File(...), user: Dict[str, Any] = Depends(_feature)):
     name = os.path.basename(file.filename or "file.tdms")
-    if not name.lower().endswith(".tdms"):
+    if not name.lower().endswith((".tdms", ".h5")):      # .h5 = Garnsensor P1
         return JSONResponse(status_code=400, content={"code": "not_tdms", "detail": "Please choose a .tdms file."})
     _cleanup()
     folder = UPLOAD_ROOT / re.sub(r"[^A-Za-z0-9_-]", "_", str(user.get("username") or "user"))

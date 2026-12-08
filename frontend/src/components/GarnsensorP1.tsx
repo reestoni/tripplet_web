@@ -18,7 +18,8 @@ type Ev = { ok: boolean; length_m?: number; mean_um?: number | null; mean_a_um?:
 type Res = { file: string; stop_reason: string; valid: boolean; length_m_live: number; mean_speed_m_min: number | null;
   duration_s: number; checks?: { flags: string[] }; evaluation?: Ev; evaluation_error?: string; db_error?: string;
   analysis?: { saved: boolean; fpm?: number | null; cv?: number | null; error?: string; stab_compare?: Record<string, number | null> };
-  context?: { vno?: number; replaced?: string | null; simulated?: boolean } };
+  context?: { vno?: number; replaced?: string | null; simulated?: boolean; free?: boolean; name?: string; next_name?: string };
+  series_id?: number; size?: number };
 type GTrial = { trial_id: number; vno: number; dty: string | null };
 type Status = { state: string; error: string | null; simulated: boolean; can_write: boolean; is_superuser: boolean;
   simulation: boolean; tables: boolean; mine: boolean; stop_m: number; wire_placeholder_mm: number; wire_is_placeholder: boolean;
@@ -49,8 +50,15 @@ function SignalPlot({ a, b }: { a: number[]; b: number[] }) {
   );
 }
 
-export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; onMeasured: () => void }) {
+export type P1FreeResult = Res;
+const FREE_PREF = "tripplet.garnsensor.free";
+
+/** seriesId = a trial of the series is measured (Show Experiment); free = own name, file to _manual, no database
+ *  (TDMS Inspector, Nutzerwunsch 2026-12-08: /api/garnsensor/start-free) - the inspector opens the file afterwards. */
+export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: number; onMeasured?: () => void;
+  free?: { onOpened: (r: P1FreeResult) => void } }) {
   const { t } = useI18n();
+  const [name, setName] = useState(() => { try { return localStorage.getItem(FREE_PREF) || "p1_1"; } catch { return "p1_1"; } });
   const [st, setSt] = useState<Status | null>(null);
   const [port, setPort] = useState("");
   const [simYarn, setSimYarn] = useState(true);
@@ -79,7 +87,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
 
   const load = async () => {
     try {
-      const s = await request<Status>("GET", `/api/garnsensor/status?series_id=${seriesId}`);
+      const s = await request<Status>("GET", seriesId != null ? `/api/garnsensor/status?series_id=${seriesId}` : "/api/garnsensor/status");
       if (!alive.current) return;
       setSt(s);
       if (s.ports?.length) setPort((p) => (s.ports!.some((x) => x.port === p) ? p : s.ports![0].port));
@@ -94,8 +102,12 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
       if (f && f !== lastFile.current && !BUSY.includes(s.state)) {
         const first = lastFile.current === null;
         lastFile.current = f;
-        if (!first && s.result?.context?.vno != null) {
-          onMeasured();
+        if (!first && free && s.result?.context?.free && s.result.series_id != null) {
+          const nx = s.result.context.next_name;
+          if (nx) { setName(nx); try { localStorage.setItem(FREE_PREF, nx); } catch { /* storage blocked */ } }
+          free.onOpened(s.result);
+        } else if (!first && !free && s.result?.context?.vno != null) {
+          onMeasured?.();
           const vno = s.result.context.vno;
           const next = (s.trials ?? []).find((x) => x.vno > vno);
           if (next) setTrialId(next.trial_id);
@@ -129,7 +141,8 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
   const connect = (simulate: boolean) => void call("connect", "POST", "/api/garnsensor/connect",
     { port: simulate ? null : port || null, simulate, sim_yarn: simYarn, sim_speed: Number(simSpeed.replace(",", ".")) || 600 });
   const start = (replace: boolean) => { setAsk(null); setWire(null);
-    void call("start", "POST", "/api/garnsensor/start", { series_id: seriesId, trial_id: trialId, replace }); };
+    if (free) void call("start", "POST", "/api/garnsensor/start-free", { name: name.trim() });
+    else void call("start", "POST", "/api/garnsensor/start", { series_id: seriesId, trial_id: trialId, replace }); };
   const measureWire = async () => {
     setWire(null);
     const r = await call("wire", "POST", "/api/garnsensor/calibration/wire", { wire_mm: Number(wireMm.replace(",", ".")) });
@@ -142,7 +155,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
   const running = BUSY.includes(state);
   const trials = st.trials ?? [];
   const trial = trials.find((x) => x.trial_id === trialId);
-  const canStart = st.can_write && connected && !!st.tara && !running && !!trial && !busy;
+  const canStart = st.can_write && connected && !!st.tara && !running && (free ? !!name.trim() : !!trial) && !busy;
   const run = st.run;
   const res = st.result;
   const ev = res?.evaluation;
@@ -151,7 +164,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
 
   return (
     <div className="gs-panel">
-      <p className="muted small">{t("gs.intro")}</p>
+      {!free && <p className="muted small">{t("gs.intro")}</p>}
       <div className="ms-form">
         <label>{t("gs.device")}</label>
         {connected && st.device ? (
@@ -192,10 +205,16 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
               <span className="muted"> · {t("gs.taraAt", { time: st.tara.at.slice(11, 16) })}</span></>)
               : <span className="muted">{t("gs.taraHint")}</span>}</span>
           </div>
-          <label>{t("ms.trial")}</label>
-          <select value={trialId ?? ""} onChange={(e) => setTrialId(Number(e.target.value))} disabled={running || !!busy}>
-            {trials.map((x) => <option key={x.trial_id} value={x.trial_id}>{vlabel(x.vno)}{x.dty ? `   ✓ ${t("ms.measured")}` : ""}</option>)}
-          </select>
+          {free ? (<>
+            <label>{t("ms.name")}</label>
+            <div className="ms-row"><input type="text" className="ms-name" value={name} disabled={running || !!busy} maxLength={60}
+              onChange={(e) => setName(e.target.value)} /> <span className="muted small">{t("ms.nameHint")}</span></div>
+          </>) : (<>
+            <label>{t("ms.trial")}</label>
+            <select value={trialId ?? ""} onChange={(e) => setTrialId(Number(e.target.value))} disabled={running || !!busy}>
+              {trials.map((x) => <option key={x.trial_id} value={x.trial_id}>{vlabel(x.vno)}{x.dty ? `   ✓ ${t("ms.measured")}` : ""}</option>)}
+            </select>
+          </>)}
           <label>{t("gs.speedLabel")}</label>
           <span className="small muted">{t("gs.speedAuto", { mm: fmt(st.calibration.spacing_mm, 1), m: fmt(st.stop_m, 1) })}</span>
         </>)}
@@ -219,7 +238,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
             <div><span className="muted small">{t("gs.quality")}</span><b>{fmt(run.quality, 2)}</b></div>
             <div><span className="muted small">{t("gs.time")}</span><b>{fmt(run.elapsed_s, 0)} s</b></div>
           </div>
-          <div className="small">{state === "measuring" ? (run.started ? t("gs.running", { trial: vlabel(run.context.vno ?? 0) })
+          <div className="small">{state === "measuring" ? (run.started ? t("gs.running", { trial: run.context.vno != null ? vlabel(run.context.vno) : name.trim() })
             : t("gs.waitYarn")) : t(`gs.state.${state}`)}</div>
           {st.signal && <SignalPlot a={st.signal.a} b={st.signal.b} />}
           <div className="small muted"><span className="gs-key a">■</span> {t("gs.chA")} <span className="gs-key b">■</span> {t("gs.chB")}</div>
@@ -241,6 +260,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
         <div className={res.valid && ev?.ok ? "rq-ok" : "ms-ask"}>
           <b>{t(res.valid && ev?.ok ? "gs.resOk" : "gs.resBad")}</b> {res.file}
           {res.context?.vno != null && <> · {vlabel(res.context.vno)}</>}
+          {res.context?.free && <> · {res.context.name}</>}
           <div className="small">{t(`gs.stop.${res.stop_reason}`)} · {fmt(res.length_m_live, 1)} m · Ø {fmt(res.mean_speed_m_min, 0)} m/min · {fmt(res.duration_s, 0)} s</div>
           {ev?.ok && <div className="small">{t("gs.diameter", { d: fmt(ev.mean_um, 1), a: fmt(ev.mean_a_um, 1), b: fmt(ev.mean_b_um, 1) })}
             {ev.calibration_placeholder || ev.calibration === "ideal" ? <span className="muted"> · {t("gs.uncalibrated")}</span> : null}</div>}
@@ -249,6 +269,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
             : res.analysis.error ? <div className="ms-warn small">{t("gs.analysisErr", { detail: res.analysis.error })}</div> : null)}
           {stab && Object.values(stab).some((v) => v != null) && <div className="small muted">{t("gs.stabCompare")}</div>}
           {resFlags.length > 0 && <div className="small ms-warn">{resFlags.map((f) => t(`gs.flag.${f}`) === `gs.flag.${f}` ? f : t(`gs.flag.${f}`)).join(" · ")}</div>}
+          {res.context?.free && res.series_id != null && <div className="small">{t("gs.freeOpened")}</div>}
           {res.context?.replaced && <div className="small">{t("ms.replaced", { file: res.context.replaced })}</div>}
           {res.context?.simulated && <div className="small muted">{t("gs.simFile")}</div>}
           {(res.evaluation_error || res.db_error) && <div className="small ms-warn">{res.evaluation_error ?? res.db_error}</div>}
@@ -290,7 +311,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
         {running && st.mine && <button className="btn-plain" disabled={state !== "measuring"}
           onClick={() => void call("stop", "POST", "/api/garnsensor/stop")}>{t("gs.stop")}</button>}
         <button className="btn-green" disabled={!canStart} onClick={() => start(false)}>
-          {t("ms.measure", { trial: trial ? vlabel(trial.vno) : "" })}</button>
+          {t("ms.measure", { trial: free ? name.trim() || "…" : trial ? vlabel(trial.vno) : "" })}</button>
       </div>
     </div>
   );

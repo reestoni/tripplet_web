@@ -578,6 +578,11 @@ Datei `<Serie>_<V>_<JJJJMMTT_HHMMSS>.h5` im DTY-Ordner (vorhandene -> 409 `exist
 Kalibrierung vorbereitet), Texte `gs.*`. **Simuliertes Gerät nur in dev_local**, Dateien LOKAL (`sim_folder()`, `%LOCALAPPDATA%\TrippleT\garnsensor_sim`)
 - nie auf H: (der DTY-Ordner von dev_local IST die echte Freigabe). Der Server muss auf dem Laptop mit dem P1 laufen (wie die NI-Box).
 Automatisches Messen beim Speichern der Spannung bleibt bei der NI-Box. Die automatische Analyse nimmt im DTY-Ordner auch `.h5`.
+**Freie P1-Messung** (2026-12-08, Nutzerwunsch): im TDMS Inspector «📏 Messen…» oben Sensoptic / Garnsensor P1 (gleicher
+Umschalter, localStorage `device`); `GarnsensorPanel free` -> `POST /api/garnsensor/start-free` {name, stop_m} (Feature `tdms_inspector`
++ Stufe 2, Name `sm.check_name`): `<DTY-Ordner>\_manual\<Name>_<JJJJMMTT_HHMMSS>.h5` (simuliert `sim_folder()\_manual`, gleiche Sekunde
+-> `_2`), kein Versuch, keine DB; danach nur `evaluation.evaluate` + `tdms_inspector.register` -> `result.series_id`, Name zählt hoch
+(`context.next_name`, localStorage `tripplet.garnsensor.free`). Der Inspector lädt auch `.h5` hoch. Test `test_free_measurement_to_manual_opens_in_inspector`.
 Tabellen `tblGarnsensorDevice`, `tblGarnsensorMeasurement` nur über `tools/garnsensor_migration.py` (Desktop-Repo; ohne Tabellen wird trotzdem
 gemessen und analysiert). Tests: Desktop `test_garnsensor.py` (inkl. echter Leeraufnahme `tests/data/garnsensor_test_20261203_102312.h5`),
 Web `test_garnsensor_api.py`.
