@@ -312,7 +312,10 @@ def calibration_wire(body: WireBody, user: Dict[str, Any] = Depends(current_user
         return _derr(e)
     except ValueError as e:
         return _err(400, "bad_signal", str(e))
-    res = cal_mod.wire_result(tau, float(body.wire_mm), s.calibration)
+    try:
+        res = cal_mod.wire_result(tau, float(body.wire_mm), s.calibration)
+    except ValueError as e:     # e.g. the wire does not shade the field (transmission >= 1)
+        return _err(400, "bad_signal", f"{e} (transmission A {tau['tau_a']:.4f} / B {tau['tau_b']:.4f})")
     res["tau"] = tau
     res["current"] = {"source": s.calibration.source, "spacing_mm": s.calibration.spacing_mm}
     return res
