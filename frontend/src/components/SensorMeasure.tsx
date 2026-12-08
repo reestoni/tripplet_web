@@ -170,7 +170,7 @@ export function SensorMeasureDialog({ seriesId, onClose, onMeasured, auto, onAut
   const alive = useRef(true);
   const jobId = useRef<string | null>(null);
   const autoDone = useRef<number | null>(null);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const errMsg = (e: ErrJson | unknown): string => {
     const j: ErrJson | null = e instanceof ApiError ? { code: e.code ?? "", detail: e.message, vars: (e.data?.vars as ErrJson["vars"]) }
@@ -431,7 +431,7 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
   const [err, setErr] = useState<string | null>(null);
   const alive = useRef(true);
   const jobId = useRef<string | null>(null);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const errMsg = (e: ErrJson | unknown): string => {
     const j: ErrJson | null = e instanceof ApiError ? { code: e.code ?? "", detail: e.message, vars: (e.data?.vars as ErrJson["vars"]) }

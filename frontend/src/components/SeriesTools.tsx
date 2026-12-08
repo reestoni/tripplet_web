@@ -483,7 +483,7 @@ export function PdfImportDialog({ seriesId, onClose, onDone }: { seriesId: numbe
   const [err, setErr] = useState<string | null>(null);
   const [job, setJob] = useState<ImportJob | null>(null);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     request<{ pdfs: { id: number; name: string }[] }>("GET", `/api/series/${seriesId}/attachments`).then((r) => setPdfs(r.pdfs))
       .catch((e) => setErr(errText(e)));

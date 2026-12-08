@@ -98,7 +98,7 @@ export default function YarnScopeLive() {
     return () => window.removeEventListener("keydown", k);
   }, [big]);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const errMsg = (e: ErrJson | unknown): string => {
     const j: ErrJson | null = e instanceof ApiError ? { code: e.code ?? "", detail: e.message, vars: (e.data?.vars as ErrJson["vars"]) }
@@ -723,7 +723,7 @@ function LoadDialog({ kind: kind0, errMsg, onClose, onLoaded }: {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     setRuns(null); setErr(null);
     request<{ runs: SavedRun[] }>("GET", `/api/yarnscope-live/saved?kind=${kind}`).then((r) => { if (alive.current) setRuns(r.runs); })

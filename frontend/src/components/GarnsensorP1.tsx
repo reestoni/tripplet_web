@@ -64,7 +64,7 @@ export function GarnsensorPanel({ seriesId, onMeasured }: { seriesId: number; on
   const alive = useRef(true);
   const lastFile = useRef<string | null>(null);
   const wireSet = useRef(false);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const errMsg = (e: unknown): string => {
     const j: ErrJson | null = e instanceof ApiError ? { code: e.code ?? "", detail: e.message, vars: (e.data?.vars as ErrJson["vars"]) }
