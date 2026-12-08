@@ -669,7 +669,7 @@ H. Für Superuser (Kategorie `tt_superuser`): ✅ Für Superuser `tt_superuser` 
 ## Offene Punkte
 
 - **Garnsensor-P1-Tabellen** (`tblGarnsensorDevice`, `tblGarnsensorMeasurement`, `tools/garnsensor_migration.py`): auf dev_local
-  angelegt 2026-12-03; **dev/prod noch offen** (nur auf ausdrückliche Freigabe).
+  angelegt 2026-12-03, **prod angelegt 2026-12-08** (Nutzerfreigabe); dev noch offen (nur auf ausdrückliche Freigabe).
 - ✅ **Series-Request-Tabellen auf dev + prod am 2026-11-30 angelegt und Altdaten übernommen** (Nutzerfreigabe,
   `tools/series_requests_migration.py`, siehe "Series Requests").
 - ✅ **DB-Änderungen auf dev/prod am 2026-11-16 ausgeführt** (Nutzerfreigabe): `tblCanvasBoard` und `tblSeriesConclusion` auf dev +
