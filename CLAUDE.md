@@ -564,7 +564,10 @@ Sensor (Teensy 4.1, USB-Seriell, 2 Kanäle A/B mit **10 mm Abstand**, je 200 kHz
 Zähler, Sample-Index, CRC-32; Befehle ID?/STATUS?/TARA/DARK/START/STOP). Logik Qt-frei im Desktop-Repo `ui/yarnscope/garnsensor/`:
 `protocol.py` (Parser), `device.py` (`GarnsensorDevice`, `find_ports` = VID 0x16C0), `mock_device.py` (simuliertes Gerät auf Byte-Ebene +
 synthetisches Garn, Tests), `recorder.py` (HDF5, SWMR - nach Absturz lesbar), `live_speed.py` (Geschwindigkeit wie YarnScope Live:
-`sensor_pair.find_delay` pro 0.1 s, auf 50 kHz gemittelt - die leere Testaufnahme zeigt ~58 kHz Störung auf beiden Kanälen -, Güte >= 0.5,
+`sensor_pair.find_delay` pro 0.1 s, auf 50 kHz gemittelt - die leere Testaufnahme zeigt ~58 kHz Störung auf beiden Kanälen -, seit 2026-12-09 pro Block
+Bandpass (`BAND_MM` 12-0.6 mm Garn-Wellenlänge, Hochpass max. 1 kHz; an der Maschine verdeckte eine langsame Garnbewegung ~13 Hz auf beiden Kanälen
+den Versatz: p1_4 vorher 0/82, jetzt 73/82 Blöcke, ~755 statt 744 m/min -> Kanalabstand eher ~9.85 mm, nicht kalibriert) und Güte >= 0.35 (vorher 0.5;
+P2-Firmware `speed.cpp` hat den Filter noch NICHT),
 beide Richtungen, Start nach 3 stimmigen Blöcken, Auto-Stopp bei 101.5 m), `evaluation.py` (0.2-mm-Raster, 0.5 m Vorlauf + 100 m; A und B
 **nach Rauschen gewichtet** gemittelt (A ist ~3x lauter, ein einfacher Durchschnitt wäre schlechter als B allein) -> `/length` in der Datei),
 `calibration.py` (**Platzhalter** `WIRE_PLACEHOLDER_MM = 0.5`, `WIRE_IS_PLACEHOLDER = True` - Nutzer liefert den Draht mit genauem
