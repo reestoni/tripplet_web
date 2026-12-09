@@ -312,6 +312,84 @@ def inspector_measure(body: FreeBody, user: Dict[str, Any] = Depends(_inspector)
     return _start_job(0, user, name, kwargs, fn=sm.measure_free, on_done=opened)
 
 
+class BothBody(BaseModel):
+    box: str
+    sensor: str
+    name: str
+    speed: float
+    length: float = sm.DEFAULT_LENGTH_M
+    zero: Optional[Dict[str, Any]] = None
+
+
+@inspector_router.post("/measure-both")
+def inspector_measure_both(body: BothBody, user: Dict[str, Any] = Depends(_inspector)):
+    """Sensoptic (NI box) AND Garnsensor P1 with one click and one speed (Nutzerwunsch 2026-12-09, both mounted on the
+    same thread line): the NI job starts as usual; the moment its task runs (progress 0) the P1 starts too, speed set by
+    hand = the same speed, length + 1.5 m reserve. Files in <DTY folder>/_manual: <name>_sens_<…>.tdms and
+    <name>_p1_<…>.h5 (simulated P1: its local folder). Nothing in the database. If the P1 cannot start, the NI
+    measurement is cancelled; if the NI run ends early, the P1 is stopped. The job result carries the NI file (opened
+    in the inspector) and next_name; the P1 result comes from /api/garnsensor/status as for a free P1 run."""
+    from . import garnsensor_api as gs
+    from . import tdms_inspector
+    from ui.yarnscope.garnsensor import device as gdev
+    from ui.yarnscope.garnsensor import session as gsess
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    try:
+        name = sm.check_name(body.name)
+        p, _p2 = _sensors(SensorChoice(box=body.box, sensor=body.sensor))
+        sm.check_plan(body.speed, body.length, p["axes"])
+        label_ni, label_p1 = sm.check_name(f"{name}_sens"), sm.check_name(f"{name}_p1")
+    except sm.MeasureError as e:
+        return _merr(e)
+    p1_stop = float(body.length) + 1.5
+    bad = gs.check_free(label_p1, p1_stop, body.speed)
+    if bad is not None:
+        return bad
+    username = str(user.get("username") or "")
+    nxt = sm.next_name(name)
+    state: Dict[str, Any] = {"started": False}
+
+    def start_p1() -> None:
+        try:
+            r = gs.start_free_run(user, label_p1, p1_stop, body.speed, next_name=nxt, extra={"pair": name})
+        except gdev.DeviceError as e:
+            raise sm.MeasureError("p1_failed", e.detail)
+        if isinstance(r, JSONResponse):
+            raise sm.MeasureError("p1_failed", "P1 folder missing")
+        state["started"] = True
+
+    def both(**kw):
+        progress = kw.pop("progress", None)
+
+        def prog(a: int, b: int) -> None:
+            if not state["started"]:
+                start_p1()
+            if progress:
+                progress(a, b)
+        try:
+            return sm.measure_free(**kw, progress=prog)
+        except BaseException:
+            s = gsess.session()
+            if state["started"] and s.state == "measuring":
+                s.stop("manual")
+            raise
+
+    kwargs = dict(name=label_ni, box=body.box, head_name=p["head"], connector=p["connector"], speed_m_min=body.speed,
+                  length_m=body.length, kind="dty", user={"id": user.get("id"), "username": username},
+                  zero=body.zero if isinstance(body.zero, dict) else
+                  sm.remembered_zero(body.box, p["head"], p["connector"], None))
+
+    def opened(res: Dict[str, Any]) -> Dict[str, Any]:
+        path = res["path"]
+        res["series_id"] = tdms_inspector.register(path, res["file"], username)
+        res["size"] = os.path.getsize(path)
+        res["next_name"] = nxt
+        res["both"] = True
+        return _no_paths(res)
+    return _start_job(0, user, name, kwargs, fn=both, on_done=opened)
+
+
 @inspector_router.get("/job/{job_id}")
 def inspector_job(job_id: str, user: Dict[str, Any] = Depends(_inspector)):
     return measure_job(0, job_id, user)

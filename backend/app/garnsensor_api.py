@@ -306,25 +306,40 @@ def _free_path(folder: Path, label: str, when: _dt.datetime) -> Path:
 
 @router.post("/start-free")
 def start_free(body: FreeBody, user: Dict[str, Any] = Depends(_inspector)):
-    """P1 measurement with an own name (speed measured, or set by hand: body.speed), no trial, nothing in the database (like the free NI measurement of the
-    inspector): <DTY folder>/_manual/<name>_<YYYYmmdd_HHMMSS>.h5 (simulated device: sim_folder()/_manual). Neither the
-    YarnScope tabs nor the automatic analysis read _manual. After the stop the file is evaluated (0.2 mm / 100 m,
-    /length in the file) and registered with the inspector -> result.series_id, the page opens it."""
+    """P1 measurement with an own name (speed measured, or set by hand: body.speed), no trial, nothing in the database
+    (like the free NI measurement of the inspector): <DTY folder>/_manual/<name>_<YYYYmmdd_HHMMSS>.h5 (simulated device:
+    sim_folder()/_manual). Neither the YarnScope tabs nor the automatic analysis read _manual. After the stop the file is
+    evaluated (0.2 mm / 100 m, /length in the file) and registered with the inspector -> result.series_id."""
     if not ta.can_edit_trials(user):
         return _err(403, "read_only", "Write access required.")
-    try:
-        label = sm.check_name(body.name)
-    except sm.MeasureError as e:
-        return _err(400, "bad_name", str(e), name=str(body.name or ""))
-    stop_m = live_speed.STOP_M if body.stop_m is None else float(body.stop_m)
-    if not (STOP_RANGE[0] <= stop_m <= STOP_RANGE[1]):
-        return _err(400, "bad_length", "Length out of range.", lo=STOP_RANGE[0], hi=STOP_RANGE[1])
-    if body.speed is not None and not (FIXED_SPEED_RANGE[0] <= float(body.speed) <= FIXED_SPEED_RANGE[1]):
-        return _err(400, "bad_speed", "Speed out of range.", lo=FIXED_SPEED_RANGE[0], hi=FIXED_SPEED_RANGE[1])
-    s = sess_mod.session()
-    bad = _not_ready(s)
+    bad = check_free(body.name, body.stop_m, body.speed)
     if bad is not None:
         return bad
+    try:
+        return start_free_run(user, sm.check_name(body.name), body.stop_m, body.speed)
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+
+
+def check_free(name: Any, stop_m: Optional[float], speed: Optional[float]) -> Optional[JSONResponse]:
+    """None when a free run may start now (name, length, speed, device connected with tara)."""
+    try:
+        sm.check_name(name)
+    except sm.MeasureError as e:
+        return _err(400, "bad_name", str(e), name=str(name or ""))
+    stop = live_speed.STOP_M if stop_m is None else float(stop_m)
+    if not (STOP_RANGE[0] <= stop <= STOP_RANGE[1]):
+        return _err(400, "bad_length", "Length out of range.", lo=STOP_RANGE[0], hi=STOP_RANGE[1])
+    if speed is not None and not (FIXED_SPEED_RANGE[0] <= float(speed) <= FIXED_SPEED_RANGE[1]):
+        return _err(400, "bad_speed", "Speed out of range.", lo=FIXED_SPEED_RANGE[0], hi=FIXED_SPEED_RANGE[1])
+    return _not_ready(sess_mod.session())
+
+
+def start_free_run(user: Dict[str, Any], label: str, stop_m: Optional[float], speed: Optional[float],
+                   next_name: Optional[str] = None, extra: Optional[Dict[str, Any]] = None) -> Any:
+    """Starts the free run (checked with check_free before). Raises DeviceError; returns the session view."""
+    s = sess_mod.session()
+    stop = live_speed.STOP_M if stop_m is None else float(stop_m)
     folder = _folder(s.simulated) / sm.MANUAL_DIR
     try:
         folder.mkdir(parents=True, exist_ok=True)
@@ -332,17 +347,15 @@ def start_free(body: FreeBody, user: Dict[str, Any] = Depends(_inspector)):
         return _err(503, "folder_missing", str(e), folder=str(folder))
     path = _free_path(folder, label, _dt.datetime.now())
     username = str(user.get("username") or "")
-    context = {"free": True, "name": label, "next_name": sm.next_name(label), "user_id": user.get("id"),
-               "username": username, "simulated": s.simulated}
-    attrs = {"label": label, "operator": username, "manual": 1}
+    context = {"free": True, "name": label, "next_name": next_name or sm.next_name(label), "user_id": user.get("id"),
+               "username": username, "simulated": s.simulated, **(extra or {})}
+    attrs = {"label": label, "operator": username, "manual": 1, **{k: v for k, v in (extra or {}).items()
+                                                                     if isinstance(v, (str, int, float))}}
 
     def finished(result: Dict[str, Any]) -> Dict[str, Any]:
         return _evaluate_free(result, username)
-    try:
-        s.start(path, attrs, context, stop_m=stop_m, on_finished=finished,
-                fixed_speed=float(body.speed) if body.speed is not None else None)
-    except dev_mod.DeviceError as e:
-        return _derr(e)
+    s.start(path, attrs, context, stop_m=stop, on_finished=finished,
+            fixed_speed=float(speed) if speed is not None else None)
     return s.view()
 
 

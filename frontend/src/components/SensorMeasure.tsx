@@ -35,7 +35,9 @@ type Job = { id: string; vno: number; done: number; total: number; queued: boole
 const PREF = "tripplet.sensorMeasure";
 type Prefs = { box?: string; sensor?: string; kind?: "dty" | "aty"; length?: number; second?: string; distance?: string; auto?: boolean;
   /** which sensor: Sensoptic heads on the NI box, or the own Garnsensor P1 (2026-12-03) */
-  device?: "ni" | "p1" };
+  device?: "ni" | "p1";
+  /** TDMS Inspector: also "both" = Sensoptic + P1 with one click (2026-12-09) */
+  freeDevice?: "ni" | "p1" | "both" };
 const loadPrefs = (): Prefs => { try { return JSON.parse(localStorage.getItem(PREF) || "{}"); } catch { return {}; } };
 const savePrefs = (p: Prefs) => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch { /* storage blocked */ } };
 /** "Measure automatically when the jet tension is saved" (2026-11-24, ui/yarnscope/auto_measure.py) - per browser */
@@ -404,7 +406,14 @@ export function SensorMeasureDialog({ seriesId, onClose, onMeasured, auto, onAut
 /* ------------------------------------------------------------------ TDMS Inspector: free measurement */
 type FreeSetup = { can_write: boolean; boxes: Box[]; box_error: ErrJson | null; sensors: Sensor[]; length: number;
   speed_range: [number, number]; length_range: [number, number]; manual_dir: string; default_distance_mm?: number; zeros?: Kept[] };
-export type FreeResult = Result & { name: string; next_name: string; series_id: number; size: number };
+export type FreeResult = Result & { name: string; next_name: string; series_id: number; size: number; both?: boolean };
+/** what the P1 part of "both" shows (from /api/garnsensor/status) */
+type P1Both = { state: string; tara: unknown; device: { serial: string } | null; simulated: boolean;
+  run?: { length_m: number; stop_m: number; context: { pair?: string } };
+  result: { file: string; stop_reason: string; length_m_live: number; fixed_speed_m_min?: number | null;
+    measured_speed_m_min?: number | null; measured_ratio?: number | null; series_id?: number; size?: number;
+    checks?: { flags: string[] }; evaluation?: { ok: boolean; flags?: string[] }; context?: { pair?: string } } | null };
+const P1_BUSY = ["measuring", "stopping", "evaluating", "calibrating"];
 const FREE_PREF = "tripplet.sensorMeasure.free";
 type FreePrefs = { name?: string; speed?: string };
 const loadFree = (): FreePrefs => { try { return JSON.parse(localStorage.getItem(FREE_PREF) || "{}"); } catch { return {}; } };
@@ -417,7 +426,10 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
   const { t } = useI18n();
   const prefs = useRef(loadPrefs());
   const free = useRef(loadFree());
-  const [device, setDevice] = useState<"ni" | "p1">(prefs.current.device ?? "ni");
+  const [device, setDevice] = useState<"ni" | "p1" | "both">(prefs.current.freeDevice ?? prefs.current.device ?? "ni");
+  const [p1, setP1] = useState<P1Both | null>(null);
+  const [p1Res, setP1Res] = useState<P1Both["result"]>(null);
+  const both = device === "both";
   const [setup, setSetup] = useState<FreeSetup | null>(null);
   const [box, setBox] = useState("");
   const [sensor, setSensor] = useState("");
@@ -441,7 +453,10 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
     if (!j) return String(e);
     const k = `ms.err.${j.code}`;
     const v = t(k, { detail: j.detail, ...(j.vars ?? {}) });
-    return v === k ? j.detail : v;
+    if (v !== k) return v;
+    const g = `gs.err.${j.code}`;                    // "both": refusals of the P1 (not connected, tara missing, …)
+    const w = t(g, { detail: j.detail, ...(j.vars ?? {}) });
+    return w === g ? j.detail : `${t("gs.devP1")}: ${w}`;
   };
 
   const load = async () => {
@@ -457,6 +472,17 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
     } catch (e) { if (alive.current) setErr(errMsg(e)); }
   };
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "both": state of the P1 (connected? tara? running?) - connect + tara happen in the P1 view of this window
+  const p1Fast = !!p1 && P1_BUSY.includes(p1.state);
+  useEffect(() => {
+    if (!both) return;
+    const get = () => request<P1Both>("GET", "/api/garnsensor/status")
+      .then((x) => { if (alive.current) setP1(x); }).catch(() => undefined);
+    void get();
+    const id = window.setInterval(get, p1Fast ? 400 : 1500);
+    return () => window.clearInterval(id);
+  }, [both, p1Fast]);
 
   const sens = setup?.sensors.find((x) => x.key === sensor);
   const sec = setup?.sensors.some((x) => x.key === second && sens && x.connector !== sens.connector && x.head !== sens.head) ? second : "";
@@ -478,13 +504,17 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
     if (!(num(speed) >= lo && num(speed) <= hi)) { setErr(t("ms.err.bad_speed", { lo, hi })); return; }
     const zNow = zero ?? await serverZero("/api/tdms-inspector/sensor/setup", box, sens, setup.sensors.find((x) => x.key === sec));
     if (!zNow && !window.confirm(t("ms.noZeroAsk"))) return;
-    prefs.current = { box, sensor, kind, length: num(length), second, distance };
+    prefs.current = { ...loadPrefs(), box, sensor, kind, length: num(length), second, distance };
     savePrefs(prefs.current);
-    setBusy("measure"); setErr(null); setResult(null); setJob(null);
+    setBusy("measure"); setErr(null); setResult(null); setJob(null); setP1Res(null);
+    const pairName = name.trim();
     try {
-      const { job_id } = await request<{ job_id: string }>("POST", "/api/tdms-inspector/sensor/measure", {
-        box, sensor, name: name.trim(), speed: num(speed), length: num(length), kind, zero,
-        second: sec || undefined, distance: num(distance) > 0 ? num(distance) : undefined });
+      const { job_id } = both
+        ? await request<{ job_id: string }>("POST", "/api/tdms-inspector/sensor/measure-both", {
+          box, sensor, name: pairName, speed: num(speed), length: num(length), zero })
+        : await request<{ job_id: string }>("POST", "/api/tdms-inspector/sensor/measure", {
+          box, sensor, name: pairName, speed: num(speed), length: num(length), kind, zero,
+          second: sec || undefined, distance: num(distance) > 0 ? num(distance) : undefined });
       jobId.current = job_id;
       for (;;) {
         await new Promise((res) => setTimeout(res, 400));
@@ -500,6 +530,18 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
             setName(r.next_name);
             try { localStorage.setItem(FREE_PREF, JSON.stringify({ name: r.next_name, speed })); } catch { /* storage blocked */ }
             onMeasured(r);
+            if (both) {                       // the P1 runs a moment longer (+1.5 m) and is evaluated: wait for it
+              for (let i = 0; i < 600; i++) {
+                const st = await request<P1Both>("GET", "/api/garnsensor/status");
+                if (!alive.current) return;
+                setP1(st);
+                if (!P1_BUSY.includes(st.state)) {
+                  if (st.result?.context?.pair === pairName) setP1Res(st.result);
+                  break;
+                }
+                await new Promise((res) => setTimeout(res, 500));
+              }
+            }
           }
           break;
         }
@@ -509,24 +551,29 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
 
   const cancel = () => {
     if (jobId.current) void request("POST", `/api/tdms-inspector/sensor/job/${jobId.current}/cancel`).catch(() => undefined);
+    if (both) void request("POST", "/api/garnsensor/stop").catch(() => undefined);
   };
   const close = () => { if (busy === "measure") { if (!window.confirm(t("ms.cancelAsk"))) return; cancel(); } onClose(); };
   const pct = job && job.total > 0 ? Math.round((job.done / job.total) * 100) : 0;
   const noBox = setup && !setup.boxes.length;
-  const ready = !!setup?.can_write && !!box && !!sens && !busy;
+  const p1Ready = !!p1 && !!p1.tara && p1.state !== "disconnected" && !P1_BUSY.includes(p1.state);
+  const ready = !!setup?.can_write && !!box && !!sens && !busy && (!both || p1Ready);
 
-  // Sensoptic (NI box, TDMS) or Garnsensor P1 (.h5) - same choice as the measuring window of Show Experiment
-  const chooseDevice = (d: "ni" | "p1") => {
+  // Sensoptic (NI box, TDMS), Garnsensor P1 (.h5) or both with one click and one speed (2026-12-09)
+  const chooseDevice = (d: "ni" | "p1" | "both") => {
     if (busy) return;
     setDevice(d);
-    prefs.current = { ...loadPrefs(), device: d };
+    prefs.current = { ...loadPrefs(), freeDevice: d };
     savePrefs(prefs.current);
   };
   const deviceSwitch = (
     <div className="ms-row jr-seg gs-switch">
       <button className={device === "ni" ? "on" : ""} disabled={!!busy} onClick={() => chooseDevice("ni")}>{t("gs.devNi")}</button>
       <button className={device === "p1" ? "on" : ""} disabled={!!busy} onClick={() => chooseDevice("p1")}>{t("gs.devP1")}</button>
+      <button className={both ? "on" : ""} disabled={!!busy} onClick={() => chooseDevice("both")}>{t("gs.devBoth")}</button>
     </div>);
+  const open = (id: number | undefined, file: string, size?: number) => { if (id != null) onMeasured({ series_id: id, file, size: size ?? 0 }); };
+  const p1Flags = p1Res ? [...(p1Res.checks?.flags ?? []), ...(p1Res.evaluation?.flags ?? [])] : [];
   if (device === "p1") {
     const closeP1 = async () => { if (await garnsensorBusy() && !window.confirm(t("gs.closeAsk"))) return; onClose(); };
     return (
@@ -541,7 +588,17 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
   return (
     <FloatingWindow title={t("ms.freeTitle")} onClose={close} className="ms-float">
       {deviceSwitch}
-      <p className="muted small">{t("ms.freeIntro", { dir: setup?.manual_dir ?? "_manual" })}</p>
+      <p className="muted small">{both ? t("gs.bothIntro", { dir: setup?.manual_dir ?? "_manual" })
+        : t("ms.freeIntro", { dir: setup?.manual_dir ?? "_manual" })}</p>
+      {both && (
+        <div className={p1Ready || (p1 && P1_BUSY.includes(p1.state)) ? "small" : "ms-warn small"}>
+          <b>{t("gs.devP1")}:</b> {!p1 ? t("app.loading")
+            : p1.state === "disconnected" ? t("gs.bothP1Off")
+              : !p1.tara ? t("gs.bothP1NoTara")
+                : P1_BUSY.includes(p1.state) ? t("gs.bothP1Running", { m: (p1.run?.length_m ?? 0).toFixed(1) })
+                  : t("gs.bothP1Ready", { serial: p1.device?.serial ?? "?" })}
+          {p1?.simulated && <span className="gs-badge"> {t("gs.simulated")}</span>}
+        </div>)}
       {!setup && !err && <p className="muted">{t("app.loading")}</p>}
       {setup && (
         <div className="ms-form">
@@ -560,14 +617,16 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
               {setup.sensors.map((x) => <option key={x.key} value={x.key}>
                 {headLabel(x.head)} · {t(x.axes === 2 ? "ms.axes2" : "ms.axes1")} · {x.connector}</option>)}
             </select>) : <span className="ms-warn">{t("ms.noSensor")}</span>}
-          <label>{t("ms.folder")}</label>
-          <div className="ms-row jr-seg">
-            {(["dty", "aty"] as const).map((k) => (
-              <button key={k} className={kind === k ? "on" : ""} disabled={!!busy} onClick={() => setKind(k)}>{k.toUpperCase()}</button>))}
-          </div>
+          {!both && (<>
+            <label>{t("ms.folder")}</label>
+            <div className="ms-row jr-seg">
+              {(["dty", "aty"] as const).map((k) => (
+                <button key={k} className={kind === k ? "on" : ""} disabled={!!busy} onClick={() => setKind(k)}>{k.toUpperCase()}</button>))}
+            </div>
 
-          <SecondFields sensors={setup.sensors} main={sens} second={second} setSecond={(v) => { setSecond(v); }}
-            distance={distance} setDistance={setDistance} busy={!!busy} />
+            <SecondFields sensors={setup.sensors} main={sens} second={second} setSecond={(v) => { setSecond(v); }}
+              distance={distance} setDistance={setDistance} busy={!!busy} />
+          </>)}
 
           <div className="ms-step">
             <button className="btn-plain" disabled={!box || !sens || !!busy || !setup.can_write} onClick={doZero}>
@@ -580,7 +639,8 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
             onChange={(e) => setName(e.target.value)} /> <span className="muted small">{t("ms.nameHint")}</span></div>
           <label>{t("ms.speed")}</label>
           <div className="ms-row"><input type="text" inputMode="decimal" value={speed} disabled={!!busy}
-            onChange={(e) => setSpeed(e.target.value)} /> <span>m/min</span></div>
+            onChange={(e) => setSpeed(e.target.value)} /> <span>m/min</span>
+            {both && <span className="muted small">{t("gs.bothSpeedHint")}</span>}</div>
           <label>{t("ms.length")}</label>
           <div className="ms-row"><input type="text" inputMode="decimal" value={length} disabled={!!busy}
             onChange={(e) => setLength(e.target.value)} /> <span>m</span></div>
@@ -603,12 +663,28 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
           <PairResult pair={result.pair} second={result.second} />
         </div>
       )}
+      {both && result && busy === "measure" && <div className="small muted">{t("gs.bothWaitP1")}</div>}
+      {both && result && p1Res && (
+        <div className={p1Res.evaluation?.ok ? "rq-ok" : "ms-ask"}>
+          <b>{t(p1Res.evaluation?.ok ? "gs.resOk" : "gs.resBad")}</b> {p1Res.file}
+          <div className="small">{p1Res.length_m_live.toFixed(1)} m · {(p1Res.fixed_speed_m_min ?? 0).toFixed(0)} m/min ({t("gs.speedFixedShort")})
+            {" · "}{t("gs.speedCompare", { v: p1Res.measured_speed_m_min != null ? p1Res.measured_speed_m_min.toFixed(0) : "–",
+              p: p1Res.measured_ratio != null ? Math.round(p1Res.measured_ratio * 100) : "–" })}</div>
+          {p1Flags.length > 0 && <div className="small ms-warn">{p1Flags
+            .map((f) => t(`gs.flag.${f}`) === `gs.flag.${f}` ? f : t(`gs.flag.${f}`)).join(" · ")}</div>}
+          <div className="modal-buttons">
+            <button className="btn-plain" onClick={() => open(result.series_id, result.file, result.size)}>{t("gs.bothOpenSens")}</button>
+            <button className="btn-plain" disabled={p1Res.series_id == null}
+              onClick={() => open(p1Res.series_id, p1Res.file, p1Res.size)}>{t("gs.bothOpenP1")}</button>
+          </div>
+        </div>
+      )}
       {err && <div className="login-error">{err}</div>}
       <div className="modal-buttons">
         {busy === "measure" && <button className="btn-plain" onClick={cancel}>{t("ms.cancel")}</button>}
         <button className="btn-plain" onClick={close}>{t("cm.close")}</button>
         <button className="btn-green" disabled={!ready} onClick={() => void doMeasure()}>
-          {t("ms.measure", { trial: name.trim() || "…" })}</button>
+          {both ? t("gs.bothMeasure", { name: name.trim() || "…" }) : t("ms.measure", { trial: name.trim() || "…" })}</button>
       </div>
     </FloatingWindow>
   );

@@ -228,3 +228,34 @@ def test_auto_measure_analyses_and_uses_the_kept_empty_value(env, monkeypatch): 
     assert j["error"] is None and j["result"]["analysis"]["saved"] and seen == [(trial["trial_id"], "dty")]
     f = next(env.dty.glob(f"{env.sid}_{trial['vno']}_*.tdms"))
     assert TdmsFile.read(f).properties["TrippleT.EmptyX_um"] == z["axes"][0]["mean_um"]
+
+
+def test_inspector_measure_both_with_one_click(env, tmp_path, monkeypatch):
+    """Sensoptic + Garnsensor P1 with one click and one speed (Nutzerwunsch 2026-12-09): the P1 starts when the NI
+    task runs, speed set by hand = the NI speed; both files in _manual; P1 not ready -> refused before anything runs."""
+    from app import garnsensor_api
+    from ui.yarnscope.garnsensor import session as gsess
+    monkeypatch.setenv(garnsensor_api.SIM_ENV, str(tmp_path / "sim"))
+    monkeypatch.setattr(garnsensor_api.gdb, "ensure_device", lambda *a, **k: None)
+    gsess.reset_session()
+    try:
+        c = _client()
+        body = {"box": "Dev2", "sensor": "PXL_3_121_W@C1", "name": "v01", "speed": 764, "length": 3}
+        assert c.post("/api/tdms-inspector/sensor/measure-both", json=body).json()["code"] == "not_connected"
+        c.post("/api/garnsensor/connect", json={"simulate": True, "sim_speed": 764})
+        assert c.post("/api/tdms-inspector/sensor/measure-both", json=body).json()["code"] == "no_tara"
+        c.post("/api/garnsensor/tara")
+        j = _wait_insp(c, c.post("/api/tdms-inspector/sensor/measure-both", json=body).json()["job_id"])
+        assert j["error"] is None and j["result"]["file"].startswith("v01_sens_") and j["result"]["next_name"] == "v02"
+        for _ in range(300):
+            st = c.get("/api/garnsensor/status").json()
+            if st["state"] not in ("measuring", "stopping", "evaluating"):
+                break
+            time.sleep(0.1)
+        r = st["result"]
+        assert r["file"].startswith("v01_p1_") and r["fixed_speed_m_min"] == 764 and r["context"]["pair"] == "v01"
+        assert r["stop_reason"] == "length" and 4.5 <= r["length_m_live"] < 5.2 and r["series_id"] < 0
+        assert (env.dty / sm.MANUAL_DIR / j["result"]["file"]).is_file()
+        assert list((tmp_path / "sim" / sm.MANUAL_DIR).glob("v01_p1_*.h5"))
+    finally:
+        gsess.reset_session()

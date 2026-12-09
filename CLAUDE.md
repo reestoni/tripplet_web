@@ -590,6 +590,12 @@ Umschalter, localStorage `device`); `GarnsensorPanel free` -> `POST /api/garnsen
 `tripplet.garnsensor.freeSpeed`), `speed` in `/start-free` (1-1500 m/min, sonst 400 `bad_speed`) -> `session.start(fixed_speed=)` ->
 `SpeedEstimator(fixed_m_min=)`: Lauf ab dem ersten Block, Länge = Speed × Zeit, alle Blöcke gültig; die Korrelation läuft weiter
 (`v_measured_m_s` in `/speed`, Richtung aus ihrem ersten gültigen Vorzeichen, sonst A vor B), Datei-Attribute `speed_mode`/`fixed_speed_m_min`. Test `test_free_measurement_to_manual_opens_in_inspector`.
+**Sensoptic + P1 mit einem Klick** (2026-12-09, Nutzerwunsch: beide fest im selben Fadenlauf, Vergleich am selben Garnstück): im Inspector-Messfenster
+dritte Wahl «Beide gleichzeitig» (localStorage `freeDevice`), `POST /api/tdms-inspector/sensor/measure-both` {box, sensor, name, speed, length, zero}:
+NI-Job wie die freie Messung (`<Name>_sens_<…>.tdms`, nur DTY, ohne 2. Sensor); sobald die NI-Task läuft (`NidaqmxDaq.read` meldet jetzt
+`progress(0, n)` direkt nach `task.start()`), startet `garnsensor_api.start_free_run` den P1 mit derselben Geschwindigkeit von Hand und Länge + 1.5 m
+(`<Name>_p1_<…>.h5`, Kontext `pair`). P1 nicht bereit -> Fehler vor dem Start (`check_free`); P1-Start scheitert -> NI-Abbruch (`p1_failed`); NI endet
+vorzeitig -> P1-Stopp. P1 vorher in der P1-Ansicht verbinden + Tara. Nichts in der DB. Test `test_sensor_api.py::test_inspector_measure_both_with_one_click`.
 Tabellen `tblGarnsensorDevice`, `tblGarnsensorMeasurement` nur über `tools/garnsensor_migration.py` (Desktop-Repo; ohne Tabellen wird trotzdem
 gemessen und analysiert). Tests: Desktop `test_garnsensor.py` (inkl. echter Leeraufnahme `tests/data/garnsensor_test_20261203_102312.h5`),
 Web `test_garnsensor_api.py`.
