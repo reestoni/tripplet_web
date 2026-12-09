@@ -17,7 +17,12 @@ Simulated device (no hardware): only in dev_local (TRIPPLET_MODE) - its files go
 %LOCALAPPDATA%\\TrippleT\\garnsensor_sim), never onto the share (dev_local's DTY folder is the real H: folder), so
 neither the tabs nor the automatic analysis ever see a fake signal.
 
-Rights: write access (level 2) to connect / tara / measure; stop = whoever started it or a superuser; calibration saved
+Sensor head (Nutzerwunsch 2026-12-09, heads.py in the desktop repo): the page says which head is mounted ("inline" =
+both channels the same view, "cross90" = two views 90 degrees apart, like Sensoptic x/y). The head decides how the two
+channels are combined and how the speed is found; each head has its own calibration (spacing, wire) per device. Chosen
+with POST /head (or sent with /connect), written into every file (attribute "head").
+
+Rights: write access (level 2) to connect / tara / measure / choose the head; stop = whoever started it or a superuser; calibration saved
 by superusers only (it changes every later measurement of the device).
 """
 from __future__ import annotations
@@ -40,6 +45,7 @@ from db import trial_actions as ta  # noqa: E402
 from ui.yarnscope import sensor_measure as sm  # noqa: E402
 from ui.yarnscope.garnsensor import calibration as cal_mod  # noqa: E402
 from ui.yarnscope.garnsensor import device as dev_mod  # noqa: E402
+from ui.yarnscope.garnsensor import heads as heads_mod  # noqa: E402
 from ui.yarnscope.garnsensor import live_speed  # noqa: E402
 from ui.yarnscope.garnsensor import session as sess_mod  # noqa: E402
 
@@ -49,6 +55,7 @@ _inspector = require_feature("tdms_inspector")
 SIM_ENV = "TRIPPLET_GARNSENSOR_SIM_DIR"
 STOP_RANGE = (1.0, 5000.0)
 FIXED_SPEED_RANGE = (1.0, 1500.0)   # m/min, speed set by hand (free measurement)
+SPACING_RANGE = (5.0, 40.0)         # mm between the two channels (cross90 head: ~20 mm)
 
 
 def _err(status: int, code: str, detail: str, **vars: Any) -> JSONResponse:
@@ -100,6 +107,15 @@ class ConnectBody(BaseModel):
     simulate: bool = False
     sim_speed: float = 600.0
     sim_yarn: bool = True
+    head: Optional[str] = None          # sensor head mounted (heads.py); None = keep the current one
+
+
+def _head_calibration(s, key: str) -> cal_mod.Calibration:
+    """Calibration of the connected real device for this head; simulated / not connected = the head's defaults."""
+    h = heads_mod.get(key)
+    if s.dev is None or s.simulated:
+        return cal_mod.Calibration(spacing_mm=h.spacing_mm, head=h.key)
+    return gdb.device_calibration((s.dev.ident or {}).get("serial"), h.key)
 
 
 @router.post("/connect")
@@ -124,10 +140,30 @@ def connect(body: ConnectBody, user: Dict[str, Any] = Depends(current_user)):
                 gdb.ensure_device(ident.get("serial", ""))
             except Exception:  # noqa: BLE001 - the device row is a convenience
                 pass
-        s.calibration = gdb.device_calibration(ident.get("serial")) if not s.simulated else cal_mod.Calibration()
+        key = body.head if heads_mod.is_known(body.head) else s.head.key
+        s.set_head(key, _head_calibration(s, key))
         return s.view()
     except dev_mod.DeviceError as e:
         return _derr(e)
+
+
+class HeadBody(BaseModel):
+    head: str
+
+
+@router.post("/head")
+def choose_head(body: HeadBody, user: Dict[str, Any] = Depends(current_user)):
+    """Which sensor head is mounted - applies from the next measurement on (tara + wire again after a change)."""
+    if not ta.can_edit_trials(user):
+        return _err(403, "read_only", "Write access required.")
+    if not heads_mod.is_known(body.head):
+        return _err(400, "bad_head", "Unknown sensor head.", head=str(body.head))
+    s = sess_mod.session()
+    try:
+        s.set_head(body.head, _head_calibration(s, body.head))
+    except dev_mod.DeviceError as e:
+        return _derr(e)
+    return s.view()
 
 
 @router.post("/disconnect")
@@ -441,9 +477,10 @@ def calibration_save(body: CalibrationBody, user: Dict[str, Any] = Depends(curre
     if body.calibration:
         import json
         cal = cal_mod.Calibration.from_json(json.dumps(body.calibration))
+    cal.head = s.head.key                       # always the head that is mounted now
     if body.spacing_mm is not None:
-        if not (5.0 <= float(body.spacing_mm) <= 20.0):
-            return _err(400, "bad_spacing", "Spacing out of range.", lo=5, hi=20)
+        if not (SPACING_RANGE[0] <= float(body.spacing_mm) <= SPACING_RANGE[1]):
+            return _err(400, "bad_spacing", "Spacing out of range.", lo=SPACING_RANGE[0], hi=SPACING_RANGE[1])
         cal.spacing_mm = float(body.spacing_mm)
     if not gdb.save_calibration(serial, cal, user.get("id")):
         return _err(503, "no_tables", "The Garnsensor tables are missing (migration).")

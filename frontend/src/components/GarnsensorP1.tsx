@@ -28,7 +28,8 @@ type Status = { state: string; error: string | null; simulated: boolean; can_wri
   device: { model: string; serial: string; fw: string } | null; tara: Tara | null; tara_age_s: number | null;
   warnings: string[]; result: Res | null; run?: Run; signal?: { a: number[]; b: number[]; dt_ms: number };
   speed?: [number, number | null, boolean][]; ports?: Port[]; port_error?: ErrJson | null; trials?: GTrial[];
-  calibration: { spacing_mm: number; field_mm: number; source: string; placeholder: boolean } };
+  calibration: { spacing_mm: number; field_mm: number; source: string; placeholder: boolean; head?: string };
+  head: string; heads: { key: string; spacing_mm: number; combine: string; same_view: boolean }[] };
 type Wire = { factor_a: number; factor_b: number; ideal_mm: { a: number; b: number }; placeholder: boolean;
   tau: { tau_a: number; tau_b: number }; calibration: Record<string, unknown> };
 
@@ -57,6 +58,9 @@ const FREE_PREF = "tripplet.garnsensor.free";
 const SPEED_PREF = "tripplet.garnsensor.freeSpeed";   // {manual, speed}
 type SpeedPref = { manual?: boolean; speed?: string };
 const loadSpeed = (): SpeedPref => { try { return JSON.parse(localStorage.getItem(SPEED_PREF) || "{}"); } catch { return {}; } };
+/** sensor head mounted (Nutzerwunsch 2026-12-09, heads.py): kept in the browser, the server is told on load / connect */
+const HEAD_PREF = "tripplet.garnsensor.head";
+const loadHead = (): string | null => { try { return localStorage.getItem(HEAD_PREF); } catch { return null; } };
 
 /** seriesId = a trial of the series is measured (Show Experiment); free = own name, file to _manual, no database
  *  (TDMS Inspector, Nutzerwunsch 2026-12-08: /api/garnsensor/start-free) - the inspector opens the file afterwards. */
@@ -76,6 +80,9 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
   const [ask, setAsk] = useState<string | null>(null);
   const [wireMm, setWireMm] = useState("");
   const [wire, setWire] = useState<Wire | null>(null);
+  const [headChanged, setHeadChanged] = useState(false);
+  const [spacing, setSpacing] = useState("");
+  const headSynced = useRef(false);
   const alive = useRef(true);
   const lastFile = useRef<string | null>(null);
   const wireSet = useRef(false);
@@ -99,6 +106,13 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
       setSt(s);
       if (s.ports?.length) setPort((p) => (s.ports!.some((x) => x.port === p) ? p : s.ports![0].port));
       if (!wireSet.current && s.wire_placeholder_mm) { wireSet.current = true; setWireMm(String(s.wire_placeholder_mm)); }
+      if (!headSynced.current) {                // the server forgets the head on a restart: tell it the one of this browser
+        headSynced.current = true;
+        const want = loadHead();
+        if (want && want !== s.head && s.can_write && !BUSY.includes(s.state) && s.heads?.some((h) => h.key === want)) {
+          try { setSt(await request<Status>("POST", "/api/garnsensor/head", { head: want })); } catch { /* shown on the next action */ }
+        }
+      }
       setTrialId((cur) => {
         const list = s.trials ?? [];
         if (cur != null && list.some((x) => x.trial_id === cur)) return cur;
@@ -146,7 +160,13 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
   };
 
   const connect = (simulate: boolean) => void call("connect", "POST", "/api/garnsensor/connect",
-    { port: simulate ? null : port || null, simulate, sim_yarn: simYarn, sim_speed: Number(simSpeed.replace(",", ".")) || 600 });
+    { port: simulate ? null : port || null, simulate, sim_yarn: simYarn, sim_speed: Number(simSpeed.replace(",", ".")) || 600,
+      head: loadHead() ?? st?.head ?? null });
+  const chooseHead = async (key: string) => {
+    try { localStorage.setItem(HEAD_PREF, key); } catch { /* storage blocked */ }
+    const r = await call("head", "POST", "/api/garnsensor/head", { head: key });
+    if (r && alive.current) { setHeadChanged(true); setWire(null); }
+  };
   const start = (replace: boolean) => { setAsk(null); setWire(null);
     if (free) {
       const v = Number(manSpeed.replace(",", "."));
@@ -179,6 +199,14 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
     <div className="gs-panel">
       {!free && <p className="muted small">{t("gs.intro")}</p>}
       <div className="ms-form">
+        <label>{t("gs.head")}</label>
+        <div>
+          <select value={st.head} disabled={running || !!busy || !st.can_write} onChange={(e) => void chooseHead(e.target.value)}>
+            {st.heads.map((h) => <option key={h.key} value={h.key}>{t(`gs.head.${h.key}`)}</option>)}
+          </select>
+          <div className="small muted">{t(`gs.headHint.${st.head}`)}</div>
+          {headChanged && connected && <div className="small ms-warn">⚠ {t("gs.headChanged")}</div>}
+        </div>
         <label>{t("gs.device")}</label>
         {connected && st.device ? (
           <div className="ms-row">
@@ -211,7 +239,7 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
         {connected && (<>
           <div className="ms-step">
             <button className="btn-plain" disabled={running || !!busy || !st.can_write}
-              onClick={() => void call("tara", "POST", "/api/garnsensor/tara")}>
+              onClick={() => void call("tara", "POST", "/api/garnsensor/tara").then(() => setHeadChanged(false))}>
               {busy === "tara" ? t("gs.taraBusy") : t(st.tara ? "gs.taraAgain" : "gs.tara")}</button>
             <span className="small">{st.tara ? (<>
               A {fmt(st.tara.dark_a, 0)} / {fmt(st.tara.leer_a, 0)} · B {fmt(st.tara.dark_b, 0)} / {fmt(st.tara.leer_b, 0)}
@@ -310,6 +338,17 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
           <p className="muted small">{t("gs.calIntro")}</p>
           <div className="small">{t("gs.calNow", { src: st.calibration.source, mm: fmt(st.calibration.spacing_mm, 2) })}
             {st.calibration.placeholder && <span className="ms-warn"> · {t("gs.placeholder")}</span>}</div>
+          {st.is_superuser && !st.simulated && st.tables && (
+            <div className="ms-row">
+              <span>{t("gs.spacing")}</span>
+              <input type="text" inputMode="decimal" value={spacing} placeholder={fmt(st.calibration.spacing_mm, 2)}
+                onChange={(e) => setSpacing(e.target.value)} disabled={running || !!busy} />
+              <span>mm</span>
+              <button className="btn-plain" disabled={running || !!busy || !spacing.trim()}
+                onClick={() => void call("spacing", "PUT", "/api/garnsensor/calibration",
+                  { spacing_mm: Number(spacing.replace(",", ".")) }).then((r) => { if (r) setSpacing(""); })}>
+                {t("gs.spacingSave")}</button>
+            </div>)}
           <div className="ms-row">
             <span>{t("gs.wire")}</span>
             <input type="text" inputMode="decimal" value={wireMm} onChange={(e) => setWireMm(e.target.value)} disabled={running || !!busy} />

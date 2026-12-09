@@ -596,6 +596,17 @@ NI-Job wie die freie Messung (`<Name>_sens_<…>.tdms`, nur DTY, ohne 2. Sensor)
 `progress(0, n)` direkt nach `task.start()`), startet `garnsensor_api.start_free_run` den P1 mit derselben Geschwindigkeit von Hand und Länge + 1.5 m
 (`<Name>_p1_<…>.h5`, Kontext `pair`). P1 nicht bereit -> Fehler vor dem Start (`check_free`); P1-Start scheitert -> NI-Abbruch (`p1_failed`); NI endet
 vorzeitig -> P1-Stopp. P1 vorher in der P1-Ansicht verbinden + Tara. Nichts in der DB. Test `test_sensor_api.py::test_inspector_measure_both_with_one_click`.
+**Sensorkopf wählen** (2026-12-09, Nutzerwunsch: zweiter Kopf mit 90°-Versatz in Arbeit): `ui/yarnscope/garnsensor/heads.py` (Desktop-Repo)
+- `inline` (bisheriger Kopf, gleiche Blickrichtung, 10 mm, A+B nach Rauschen gewichtet, Speed wie bisher) und `cross90` (zwei Blickrichtungen 90°
+versetzt bei ±45°, Vorgabe 20 mm, Durchmesser (A+B)/2 wie Sensoptic x/y - Maschinentest: eine Richtung allein ~117-120 Knoten/m CV ~50 %, erst das Mittel
+141/CV 19 %; Speed nur aus dem Knotenband 10-4 mm, Blöcke 0.5 s, Güte >= 0.30, nach dem Start nur ±15 % um den letzten Speed in Laufrichtung = gegen
+Sprünge um eine Knotenperiode ~7 mm; **nicht mit echtem Kopf geprüft**). Kopf steht in jeder Datei (`head`, `head_combine`, `head_speed`), `evaluation`
+liest ihn (alte Dateien = inline), `/length` bekommt `head` + Methode. Kalibrierung pro Kopf im selben `DiameterCalibJSON` als `{"heads": {...}}`
+(`calibration.for_head`/`merge_head`; alter flacher Text = inline, keine Schemaänderung; `ChannelSpacingMm` nur für inline). Web: `POST /api/garnsensor/head`
+(Stufe 2, nicht während einer Messung, lädt die Kalibrierung des Kopfs), `head` in `/connect`, `head`/`heads` im Status, Abstand 5-40 mm (PUT `/calibration`,
+Superuser, Feld "Kanalabstand" im Kalibrier-Teil); Seite: Auswahl oben im P1-Panel, localStorage `tripplet.garnsensor.head` (wird nach einem
+Server-Neustart wieder gesetzt), Hinweis "Tara und Draht neu" nach dem Wechsel; «Beide gleichzeitig» zeigt den Kopf. Tests Desktop
+`test_garnsensor.py` (Köpfe, Kalibrierung pro Kopf, Speed aus zwei Blickrichtungen 400/744/1100 m/min, Lauf mit (A+B)/2), Web `test_sensor_head_choice`.
 Tabellen `tblGarnsensorDevice`, `tblGarnsensorMeasurement` nur über `tools/garnsensor_migration.py` (Desktop-Repo; ohne Tabellen wird trotzdem
 gemessen und analysiert). Tests: Desktop `test_garnsensor.py` (inkl. echter Leeraufnahme `tests/data/garnsensor_test_20261203_102312.h5`),
 Web `test_garnsensor_api.py`.

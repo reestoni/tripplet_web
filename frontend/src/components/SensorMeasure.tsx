@@ -408,7 +408,7 @@ type FreeSetup = { can_write: boolean; boxes: Box[]; box_error: ErrJson | null; 
   speed_range: [number, number]; length_range: [number, number]; manual_dir: string; default_distance_mm?: number; zeros?: Kept[] };
 export type FreeResult = Result & { name: string; next_name: string; series_id: number; size: number; both?: boolean };
 /** what the P1 part of "both" shows (from /api/garnsensor/status) */
-type P1Both = { state: string; tara: unknown; device: { serial: string } | null; simulated: boolean;
+type P1Both = { state: string; tara: unknown; device: { serial: string } | null; simulated: boolean; head?: string;
   run?: { length_m: number; stop_m: number; context: { pair?: string } };
   result: { file: string; stop_reason: string; length_m_live: number; fixed_speed_m_min?: number | null;
     measured_speed_m_min?: number | null; measured_ratio?: number | null; series_id?: number; size?: number;
@@ -597,6 +597,7 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
               : !p1.tara ? t("gs.bothP1NoTara")
                 : P1_BUSY.includes(p1.state) ? t("gs.bothP1Running", { m: (p1.run?.length_m ?? 0).toFixed(1) })
                   : t("gs.bothP1Ready", { serial: p1.device?.serial ?? "?" })}
+          {p1?.head && p1.state !== "disconnected" && <span className="muted"> · {t("gs.bothHead", { head: t(`gs.head.${p1.head}`) })}</span>}
           {p1?.simulated && <span className="gs-badge"> {t("gs.simulated")}</span>}
         </div>)}
       {!setup && !err && <p className="muted">{t("app.loading")}</p>}

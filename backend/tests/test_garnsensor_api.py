@@ -116,7 +116,7 @@ def test_real_port_exists_and_replace(env, monkeypatch):
     fake = types.SimpleNamespace(Serial=lambda port, **kw: MockSerial(speed_m_min=1100, ramp_s=0.0, realtime=True))
     monkeypatch.setattr(dev_mod, "_serial_module", lambda: fake)
     monkeypatch.setattr(dev_mod, "find_ports", lambda: [{"port": "COM9", "serial": "99999901", "description": "Teensy"}])
-    monkeypatch.setattr(garnsensor_api.gdb, "device_calibration", lambda serial: garnsensor_api.cal_mod.Calibration())
+    monkeypatch.setattr(garnsensor_api.gdb, "device_calibration", lambda serial, head="inline": garnsensor_api.cal_mod.Calibration())
     c = _client()
     st = c.get(f"/api/garnsensor/status?series_id={env.sid}").json()
     assert st["ports"][0]["port"] == "COM9"
@@ -202,3 +202,29 @@ def test_free_measurement_fixed_speed(env):
     with h5py.File(f, "r") as h:
         assert h.attrs["speed_mode"] == "fixed" and h["speed"].attrs["mode"] == "fixed"
         assert abs(float(h["speed/v_m_s"][0]) * 60 - 300) < 0.01 and "v_measured_m_s" in h["speed"]
+
+
+def test_sensor_head_choice(env):
+    """Sensor head (Nutzerwunsch 2026-12-09): chosen on the page, sent with connect or POST /head, written into the file,
+    the evaluation combines (A + B) / 2 for the cross90 head."""
+    import h5py
+    ro, c = _client(0, 1), _client()
+    s = c.get("/api/garnsensor/status").json()
+    assert s["head"] == "inline" and {h["key"] for h in s["heads"]} == {"inline", "cross90"}
+    assert ro.post("/api/garnsensor/head", json={"head": "cross90"}).status_code == 403
+    assert c.post("/api/garnsensor/head", json={"head": "nope"}).json()["code"] == "bad_head"
+    v = c.post("/api/garnsensor/connect", json={"simulate": True, "sim_speed": 900, "head": "cross90"}).json()
+    assert v["head"] == "cross90" and v["calibration"]["spacing_mm"] == 20.0 and v["calibration"]["head"] == "cross90"
+    v = c.post("/api/garnsensor/head", json={"head": "inline"}).json()
+    assert v["head"] == "inline" and v["calibration"]["spacing_mm"] == 10.0
+    c.post("/api/garnsensor/head", json={"head": "cross90"})
+    c.post("/api/garnsensor/tara")
+    v = c.post("/api/garnsensor/start-free", json={"name": "hd_1", "speed": 600, "stop_m": 3}).json()
+    assert v["state"] == "measuring"
+    assert c.post("/api/garnsensor/head", json={"head": "inline"}).json()["code"] == "busy"
+    r = _wait_done(c, env.sid)["result"]
+    assert r["evaluation"]["ok"] and r["evaluation"]["head"] == "cross90"
+    f = next((garnsensor_api.sim_folder() / "_manual").glob("hd_1_*.h5"))
+    with h5py.File(f, "r") as h:
+        assert h.attrs["head"] == "cross90" and h.attrs["channel_spacing_mm"] == 20.0
+        assert h["length"].attrs["head"] == "cross90"
