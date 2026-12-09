@@ -582,7 +582,11 @@ Automatisches Messen beim Speichern der Spannung bleibt bei der NI-Box. Die auto
 Umschalter, localStorage `device`); `GarnsensorPanel free` -> `POST /api/garnsensor/start-free` {name, stop_m} (Feature `tdms_inspector`
 + Stufe 2, Name `sm.check_name`): `<DTY-Ordner>\_manual\<Name>_<JJJJMMTT_HHMMSS>.h5` (simuliert `sim_folder()\_manual`, gleiche Sekunde
 -> `_2`), kein Versuch, keine DB; danach nur `evaluation.evaluate` + `tdms_inspector.register` -> `result.series_id`, Name zählt hoch
-(`context.next_name`, localStorage `tripplet.garnsensor.free`). Der Inspector lädt auch `.h5` hoch. Test `test_free_measurement_to_manual_opens_in_inspector`.
+(`context.next_name`, localStorage `tripplet.garnsensor.free`). Der Inspector lädt auch `.h5` hoch.
+**Geschwindigkeit von Hand** (2026-12-09, Nutzerwunsch, nur freie Messung): Umschalter Messen / Von Hand (localStorage
+`tripplet.garnsensor.freeSpeed`), `speed` in `/start-free` (1-1500 m/min, sonst 400 `bad_speed`) -> `session.start(fixed_speed=)` ->
+`SpeedEstimator(fixed_m_min=)`: Lauf ab dem ersten Block, Länge = Speed × Zeit, alle Blöcke gültig; die Korrelation läuft weiter
+(`v_measured_m_s` in `/speed`, Richtung aus ihrem ersten gültigen Vorzeichen, sonst A vor B), Datei-Attribute `speed_mode`/`fixed_speed_m_min`. Test `test_free_measurement_to_manual_opens_in_inspector`.
 Tabellen `tblGarnsensorDevice`, `tblGarnsensorMeasurement` nur über `tools/garnsensor_migration.py` (Desktop-Repo; ohne Tabellen wird trotzdem
 gemessen und analysiert). Tests: Desktop `test_garnsensor.py` (inkl. echter Leeraufnahme `tests/data/garnsensor_test_20261203_102312.h5`),
 Web `test_garnsensor_api.py`.

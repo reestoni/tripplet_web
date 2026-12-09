@@ -48,6 +48,7 @@ _inspector = require_feature("tdms_inspector")
 
 SIM_ENV = "TRIPPLET_GARNSENSOR_SIM_DIR"
 STOP_RANGE = (1.0, 5000.0)
+FIXED_SPEED_RANGE = (1.0, 1500.0)   # m/min, speed set by hand (free measurement)
 
 
 def _err(status: int, code: str, detail: str, **vars: Any) -> JSONResponse:
@@ -82,7 +83,7 @@ def status(series_id: Optional[int] = None, user: Dict[str, Any] = Depends(curre
     v = s.view()
     out: Dict[str, Any] = {"can_write": ta.can_edit_trials(user), "is_superuser": _is_super(user),
                            "simulation": simulation_allowed(), "tables": gdb.tables_ready(), **v,
-                           "stop_m": live_speed.STOP_M, "wire_placeholder_mm": cal_mod.WIRE_PLACEHOLDER_MM,
+                           "stop_m": live_speed.STOP_M, "fixed_speed_range": list(FIXED_SPEED_RANGE), "wire_placeholder_mm": cal_mod.WIRE_PLACEHOLDER_MM,
                            "wire_is_placeholder": cal_mod.WIRE_IS_PLACEHOLDER}
     run = s.run or {}
     ctx = run.get("context") or {}
@@ -291,6 +292,7 @@ def _evaluate_and_save(result: Dict[str, Any], attrs: Dict[str, Any], series_id:
 class FreeBody(BaseModel):
     name: str
     stop_m: Optional[float] = None
+    speed: Optional[float] = None       # m/min set by hand; None = measured from the two channels
 
 
 def _free_path(folder: Path, label: str, when: _dt.datetime) -> Path:
@@ -304,7 +306,7 @@ def _free_path(folder: Path, label: str, when: _dt.datetime) -> Path:
 
 @router.post("/start-free")
 def start_free(body: FreeBody, user: Dict[str, Any] = Depends(_inspector)):
-    """P1 measurement with an own name, no trial, nothing in the database (like the free NI measurement of the
+    """P1 measurement with an own name (speed measured, or set by hand: body.speed), no trial, nothing in the database (like the free NI measurement of the
     inspector): <DTY folder>/_manual/<name>_<YYYYmmdd_HHMMSS>.h5 (simulated device: sim_folder()/_manual). Neither the
     YarnScope tabs nor the automatic analysis read _manual. After the stop the file is evaluated (0.2 mm / 100 m,
     /length in the file) and registered with the inspector -> result.series_id, the page opens it."""
@@ -317,6 +319,8 @@ def start_free(body: FreeBody, user: Dict[str, Any] = Depends(_inspector)):
     stop_m = live_speed.STOP_M if body.stop_m is None else float(body.stop_m)
     if not (STOP_RANGE[0] <= stop_m <= STOP_RANGE[1]):
         return _err(400, "bad_length", "Length out of range.", lo=STOP_RANGE[0], hi=STOP_RANGE[1])
+    if body.speed is not None and not (FIXED_SPEED_RANGE[0] <= float(body.speed) <= FIXED_SPEED_RANGE[1]):
+        return _err(400, "bad_speed", "Speed out of range.", lo=FIXED_SPEED_RANGE[0], hi=FIXED_SPEED_RANGE[1])
     s = sess_mod.session()
     bad = _not_ready(s)
     if bad is not None:
@@ -335,7 +339,8 @@ def start_free(body: FreeBody, user: Dict[str, Any] = Depends(_inspector)):
     def finished(result: Dict[str, Any]) -> Dict[str, Any]:
         return _evaluate_free(result, username)
     try:
-        s.start(path, attrs, context, stop_m=stop_m, on_finished=finished)
+        s.start(path, attrs, context, stop_m=stop_m, on_finished=finished,
+                fixed_speed=float(body.speed) if body.speed is not None else None)
     except dev_mod.DeviceError as e:
         return _derr(e)
     return s.view()

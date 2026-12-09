@@ -182,3 +182,23 @@ def test_free_measurement_to_manual_opens_in_inspector(env):
     p1 = garnsensor_api._free_path(env.dty, "a", when)
     p1.write_bytes(b"x")
     assert garnsensor_api._free_path(env.dty, "a", when).name == "a_20261208_100000_2.h5"
+
+
+def test_free_measurement_fixed_speed(env):
+    """Speed set by hand (Nutzerwunsch 2026-12-09): length = speed x time, the measured speed is kept for comparison."""
+    import h5py
+    c = _client()
+    c.post("/api/garnsensor/connect", json={"simulate": True, "sim_speed": 900})
+    c.post("/api/garnsensor/tara")
+    assert c.post("/api/garnsensor/start-free", json={"name": "fx_1", "speed": 0}).json()["code"] == "bad_speed"
+    v = c.post("/api/garnsensor/start-free", json={"name": "fx_1", "speed": 300, "stop_m": 4}).json()
+    assert v["state"] == "measuring" and v["run"]["fixed_m_min"] == 300
+    r = _wait_done(c, env.sid)["result"]
+    assert r["stop_reason"] == "length" and r["fixed_speed_m_min"] == 300 and r["mean_speed_m_min"] == 300
+    assert 4.0 <= r["length_m_live"] < 4.5 and 0.6 < r["duration_s"] < 4.0          # 4 m at 300 m/min = 0.8 s
+    assert r["measured_speed_m_min"] is None or 450 < r["measured_speed_m_min"] < 1000
+    assert r["evaluation"]["ok"]
+    f = next((garnsensor_api.sim_folder() / "_manual").glob("fx_1_*.h5"))
+    with h5py.File(f, "r") as h:
+        assert h.attrs["speed_mode"] == "fixed" and h["speed"].attrs["mode"] == "fixed"
+        assert abs(float(h["speed/v_m_s"][0]) * 60 - 300) < 0.01 and "v_measured_m_s" in h["speed"]

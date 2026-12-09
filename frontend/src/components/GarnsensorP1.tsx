@@ -12,17 +12,19 @@ type ErrJson = { code: string; detail: string; vars?: Record<string, string | nu
 type Port = { port: string; serial: string; description: string };
 type Tara = { dark_a: number; dark_b: number; leer_a: number; leer_b: number; span_a: number; span_b: number; at: string };
 type Run = { length_m: number; stop_m: number; progress: number | null; speed_m_min: number | null; quality: number | null;
-  valid_recent: number | null; started: boolean; elapsed_s: number; samples: number; context: { vno?: number } };
+  valid_recent: number | null; started: boolean; elapsed_s: number; samples: number; context: { vno?: number };
+  fixed_m_min?: number | null; measured_m_min?: number | null };
 type Ev = { ok: boolean; length_m?: number; mean_um?: number | null; mean_a_um?: number | null; mean_b_um?: number | null;
   flags?: string[]; noise_um?: { a: number; b: number }; calibration?: string; calibration_placeholder?: boolean; error?: string };
 type Res = { file: string; stop_reason: string; valid: boolean; length_m_live: number; mean_speed_m_min: number | null;
+  fixed_speed_m_min?: number | null; measured_speed_m_min?: number | null; measured_ratio?: number | null;
   duration_s: number; checks?: { flags: string[] }; evaluation?: Ev; evaluation_error?: string; db_error?: string;
   analysis?: { saved: boolean; fpm?: number | null; cv?: number | null; error?: string; stab_compare?: Record<string, number | null> };
   context?: { vno?: number; replaced?: string | null; simulated?: boolean; free?: boolean; name?: string; next_name?: string };
   series_id?: number; size?: number };
 type GTrial = { trial_id: number; vno: number; dty: string | null };
 type Status = { state: string; error: string | null; simulated: boolean; can_write: boolean; is_superuser: boolean;
-  simulation: boolean; tables: boolean; mine: boolean; stop_m: number; wire_placeholder_mm: number; wire_is_placeholder: boolean;
+  simulation: boolean; tables: boolean; mine: boolean; stop_m: number; fixed_speed_range?: [number, number]; wire_placeholder_mm: number; wire_is_placeholder: boolean;
   device: { model: string; serial: string; fw: string } | null; tara: Tara | null; tara_age_s: number | null;
   warnings: string[]; result: Res | null; run?: Run; signal?: { a: number[]; b: number[]; dt_ms: number };
   speed?: [number, number | null, boolean][]; ports?: Port[]; port_error?: ErrJson | null; trials?: GTrial[];
@@ -52,12 +54,17 @@ function SignalPlot({ a, b }: { a: number[]; b: number[] }) {
 
 export type P1FreeResult = Res;
 const FREE_PREF = "tripplet.garnsensor.free";
+const SPEED_PREF = "tripplet.garnsensor.freeSpeed";   // {manual, speed}
+type SpeedPref = { manual?: boolean; speed?: string };
+const loadSpeed = (): SpeedPref => { try { return JSON.parse(localStorage.getItem(SPEED_PREF) || "{}"); } catch { return {}; } };
 
 /** seriesId = a trial of the series is measured (Show Experiment); free = own name, file to _manual, no database
  *  (TDMS Inspector, Nutzerwunsch 2026-12-08: /api/garnsensor/start-free) - the inspector opens the file afterwards. */
 export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: number; onMeasured?: () => void;
   free?: { onOpened: (r: P1FreeResult) => void } }) {
   const { t } = useI18n();
+  const [manual, setManual] = useState(() => !!loadSpeed().manual);
+  const [manSpeed, setManSpeed] = useState(() => loadSpeed().speed ?? "600");
   const [name, setName] = useState(() => { try { return localStorage.getItem(FREE_PREF) || "p1_1"; } catch { return "p1_1"; } });
   const [st, setSt] = useState<Status | null>(null);
   const [port, setPort] = useState("");
@@ -141,7 +148,13 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
   const connect = (simulate: boolean) => void call("connect", "POST", "/api/garnsensor/connect",
     { port: simulate ? null : port || null, simulate, sim_yarn: simYarn, sim_speed: Number(simSpeed.replace(",", ".")) || 600 });
   const start = (replace: boolean) => { setAsk(null); setWire(null);
-    if (free) void call("start", "POST", "/api/garnsensor/start-free", { name: name.trim() });
+    if (free) {
+      const v = Number(manSpeed.replace(",", "."));
+      const [lo, hi] = st?.fixed_speed_range ?? [1, 1500];
+      if (manual && !(v >= lo && v <= hi)) { setErr(t("ms.err.bad_speed", { lo, hi })); return; }
+      try { localStorage.setItem(SPEED_PREF, JSON.stringify({ manual, speed: manSpeed })); } catch { /* storage blocked */ }
+      void call("start", "POST", "/api/garnsensor/start-free", { name: name.trim(), speed: manual ? v : null });
+    }
     else void call("start", "POST", "/api/garnsensor/start", { series_id: seriesId, trial_id: trialId, replace }); };
   const measureWire = async () => {
     setWire(null);
@@ -216,7 +229,18 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
             </select>
           </>)}
           <label>{t("gs.speedLabel")}</label>
-          <span className="small muted">{t("gs.speedAuto", { mm: fmt(st.calibration.spacing_mm, 1), m: fmt(st.stop_m, 1) })}</span>
+          {free ? (
+            <div>
+              <div className="ms-row jr-seg">
+                <button className={!manual ? "on" : ""} disabled={running || !!busy} onClick={() => setManual(false)}>{t("gs.speedModeAuto")}</button>
+                <button className={manual ? "on" : ""} disabled={running || !!busy} onClick={() => setManual(true)}>{t("gs.speedModeManual")}</button>
+                {manual && <><input type="text" inputMode="decimal" value={manSpeed} disabled={running || !!busy}
+                  onChange={(e) => setManSpeed(e.target.value)} /> <span>m/min</span></>}
+              </div>
+              <div className="small muted">{manual ? t("gs.speedManualHint", { m: fmt(st.stop_m, 1) })
+                : t("gs.speedAuto", { mm: fmt(st.calibration.spacing_mm, 1), m: fmt(st.stop_m, 1) })}</div>
+            </div>
+          ) : <span className="small muted">{t("gs.speedAuto", { mm: fmt(st.calibration.spacing_mm, 1), m: fmt(st.stop_m, 1) })}</span>}
         </>)}
       </div>
 
@@ -234,7 +258,8 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
           </div>
           <div className="gs-tiles">
             <div><span className="muted small">{t("gs.length")}</span><b>{fmt(run.length_m, 1)} / {fmt(run.stop_m, 1)} m</b></div>
-            <div><span className="muted small">{t("gs.speed")}</span><b>{fmt(run.speed_m_min, 0)} m/min</b></div>
+            <div><span className="muted small">{t(run.fixed_m_min ? "gs.speedFixed" : "gs.speed")}</span><b>{fmt(run.speed_m_min, 0)} m/min</b>
+              {run.fixed_m_min ? <span className="muted small">{t("gs.speedMeasured", { v: fmt(run.measured_m_min, 0) })}</span> : null}</div>
             <div><span className="muted small">{t("gs.quality")}</span><b>{fmt(run.quality, 2)}</b></div>
             <div><span className="muted small">{t("gs.time")}</span><b>{fmt(run.elapsed_s, 0)} s</b></div>
           </div>
@@ -261,7 +286,10 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
           <b>{t(res.valid && ev?.ok ? "gs.resOk" : "gs.resBad")}</b> {res.file}
           {res.context?.vno != null && <> · {vlabel(res.context.vno)}</>}
           {res.context?.free && <> · {res.context.name}</>}
-          <div className="small">{t(`gs.stop.${res.stop_reason}`)} · {fmt(res.length_m_live, 1)} m · Ø {fmt(res.mean_speed_m_min, 0)} m/min · {fmt(res.duration_s, 0)} s</div>
+          <div className="small">{t(`gs.stop.${res.stop_reason}`)} · {fmt(res.length_m_live, 1)} m · Ø {fmt(res.mean_speed_m_min, 0)} m/min
+            {res.fixed_speed_m_min ? <> ({t("gs.speedFixedShort")})</> : null} · {fmt(res.duration_s, 0)} s</div>
+          {res.fixed_speed_m_min ? <div className="small muted">{t("gs.speedCompare", { v: fmt(res.measured_speed_m_min, 0),
+            p: res.measured_ratio != null ? Math.round(res.measured_ratio * 100) : "–" })}</div> : null}
           {ev?.ok && <div className="small">{t("gs.diameter", { d: fmt(ev.mean_um, 1), a: fmt(ev.mean_a_um, 1), b: fmt(ev.mean_b_um, 1) })}
             {ev.calibration_placeholder || ev.calibration === "ideal" ? <span className="muted"> · {t("gs.uncalibrated")}</span> : null}</div>}
           {res.analysis && (res.analysis.saved
