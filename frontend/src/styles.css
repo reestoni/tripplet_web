@@ -1935,3 +1935,6 @@ tr.rq-review td:first-child { box-shadow: inset 4px 0 0 #e0a800; }
 .yl-cmp-row b { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .yl-cmp-row .yl-cmp-d { border-left-color: #c0392b; }
 .yl-cmp-row .yl-cmp-d b { font-size: 20px; }
+
+/* TDMS Inspector: speed of a TrippleT .h5 + compute again (2026-12-11) */
+.ti-rp { padding: 8px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }

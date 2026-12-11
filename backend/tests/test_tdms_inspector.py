@@ -65,3 +65,32 @@ def test_real_tdms_file_dty_and_aty():
         assert d.status_code == 200 or a.status_code == 200
     finally:
         tdms_inspector._files[sid]["path"].unlink()
+
+
+def test_measure_file_compute_again(tmp_path):
+    """TrippleT .h5 (2026-12-11): the inspector shows its speed and computes the profile again with a corrected speed;
+    factor 1 gives the original back; read-only users may not."""
+    import numpy as np
+    from test_sensor_api import _client
+    from app import tdms_inspector
+    from ui.yarnscope import measure_file as mf
+    rate = 50_000.0
+    n = int(rate * 3)
+    pos, _e = mf.positions_mm(0, n, rate, mf.SpeedCurve.constant(750), 0.0)
+    raw = np.where((pos % 7.0) < 3.0, 300.0, 500.0)
+    path = mf.write(tmp_path / "99999_1_111226_1000.h5", "99999_1", [raw], rate, mf.SpeedCurve.constant(735), {})
+    c = _client()
+    me = c.get("/api/me").json()
+    sid = tdms_inspector.register(path, path.name, me.get("username") or me.get("user", {}).get("username"))
+    i = c.get(f"/api/tdms-inspector/{sid}/info").json()
+    assert i["measure_file"] and i["has_raw"] and i["speed"] == 735 and i["speed_mode"] == "fixed"
+    L0 = i["length_m"]
+    r = c.post(f"/api/tdms-inspector/{sid}/reprofile", json={"speed": 750}).json()
+    assert r["speed"] == 750 and r["length_m"] == pytest.approx(L0 * 750 / 735, rel=0.002) and r["measured_speed"] == 735
+    y = c.get(f"/api/series/{sid}/yarnscope").json()                   # the views read the new profile
+    assert y.get("inspector") is True
+    r = c.post(f"/api/tdms-inspector/{sid}/reprofile", json={"factor": 1}).json()
+    assert r["speed"] == 735 and r["length_m"] == pytest.approx(L0, abs=0.001)
+    assert c.post(f"/api/tdms-inspector/{sid}/reprofile", json={"factor": 5}).json()["code"] == "bad_value"
+    ro = _client(0, 1)
+    assert ro.post(f"/api/tdms-inspector/{sid}/reprofile", json={"factor": 1}).status_code in (403, 404)

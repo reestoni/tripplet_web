@@ -263,6 +263,6 @@ def test_live_with_p1(env, tmp_path, monkeypatch):  # noqa: F811
         v = c.post("/api/yarnscope-live/stop").json()
         assert v["state"] == "done" and v["files"][-1].startswith("99999_duo_p1_") and v["p1"]["file"]
         assert list((tmp_path / "sim" / sm.MANUAL_DIR).glob("99999_duo_p1_*.h5"))
-        assert not list((env.dty / sm.MANUAL_DIR).glob("*.h5"))      # never next to the real files
+        assert not list((env.dty / sm.MANUAL_DIR).glob("*_p1_*.h5"))  # the simulated P1 never next to the real files
     finally:
         gs.reset_session()

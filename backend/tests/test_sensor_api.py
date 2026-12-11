@@ -144,7 +144,7 @@ def test_inspector_free_measurement_opens_the_file(env):
     res = j["result"]
     assert res["file"].startswith("99999_34_") and res["next_name"] == "99999_35" and "path" not in res
     assert res["series_id"] < 0 and (env.dty / sm.MANUAL_DIR / res["file"]).is_file()
-    assert not list(env.dty.glob("*.tdms"))                       # not in the folder the automatic analysis reads
+    assert not list(env.dty.glob("*.h5"))                         # not in the folder the automatic analysis reads
     a = c.get(f"/api/series/{res['series_id']}/yarnscope").json()
     assert a["trials"] and a["trials"][0]["file"]
     tdms_inspector._files[res["series_id"]]["time"] = 0             # cleanup after a day: forget, never delete
@@ -214,8 +214,8 @@ def test_auto_decision_after_tension_save(env, monkeypatch):  # noqa: F811
 def test_auto_measure_analyses_and_uses_the_kept_empty_value(env, monkeypatch):  # noqa: F811
     """Automatic measurement (2026-11-24): analysed + saved right after (analyse=true), and the empty value checked earlier
     (kept on disk) goes into the file without the page sending it."""
-    from nptdms import TdmsFile
     from ui.yarnscope import auto_measure
+    from ui.yarnscope import measure_file as mf
     seen = []
     monkeypatch.setattr(auto_measure, "analyse_and_save", lambda path, trial_id, kind="dty", user=None:
                         seen.append((trial_id, kind)) or {"saved": True, "fpm": 150.0, "error": None})
@@ -226,8 +226,8 @@ def test_auto_measure_analyses_and_uses_the_kept_empty_value(env, monkeypatch): 
             "analyse": True}
     j = _wait(c, env.sid, c.post(f"/api/series/{env.sid}/sensor/measure", json=body).json()["job_id"])
     assert j["error"] is None and j["result"]["analysis"]["saved"] and seen == [(trial["trial_id"], "dty")]
-    f = next(env.dty.glob(f"{env.sid}_{trial['vno']}_*.tdms"))
-    assert TdmsFile.read(f).properties["TrippleT.EmptyX_um"] == z["axes"][0]["mean_um"]
+    f = next(env.dty.glob(f"{env.sid}_{trial['vno']}_*.h5"))         # TrippleT .h5 since 2026-12-11
+    assert mf.props(f)["TrippleT.EmptyX_um"] == z["axes"][0]["mean_um"]
 
 
 def test_inspector_measure_both_with_one_click(env, tmp_path, monkeypatch):

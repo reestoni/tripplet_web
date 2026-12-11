@@ -576,6 +576,18 @@ Offset 0). Datei: Box-TDMS wie bisher + `<Name>_p1_<JJJJMMTT_HHMMSS>.h5` in `_ma
 Box | P1 | Δ % (letzte vollständige Zeile), Durchmesser-Kachel P1, P1-Geschwindigkeit, Statuszeile P1, Differenz-Diagramm (symmetrisch, mind. ±10 %),
 Abzeichen "nicht kalibriert" (Draht fehlt). Mit echter Hardware noch NICHT geprüft. Tests: Desktop `test_sensor_live.py::test_live_with_garnsensor_p1`, `::test_live_box_follows_p1_speed_curve`,
 Web `test_sensor_live_api.py::test_live_with_p1`.
+**Messdateien = TrippleT-.h5 statt TDMS** (2026-12-11, Nutzerentscheid: «überall dasselbe», TDMS nutzt niemand ausserhalb TrippleT,
+«einfach Rückwärtskompatibilität beibehalten»): alle NEUEN Messungen (Messfenster, automatische Messung, freie Messung, «Beide gleichzeitig»,
+YarnScope Live, Merk-Zeilen/Versuche aus Live) schreiben `ui/yarnscope/measure_file.py` (Desktop-Repo): Attribut `format = "trippleT-sensoptic"`,
+`/raw/x|y` int32 in 0.1 µm bei fester Box-Frequenz (`rate_hz` = echte Frequenz), `/speed/t_s|v_m_min` (Kurve; `speed_mode` fixed/pair/p1/bookmark),
+`/profile/x|y` float32 µm auf 0.25 mm (aus Rohdaten + Kurve), Wurzel-Attribute = frühere TDMS-Eigenschaften ohne «TrippleT.» (`props()` liefert sie
+auch unter den alten Schlüsseln). Geschrieben als `.part`, dann umbenannt. Merk-Zeilen haben nur das Profil (Live-Puffer hält keine Rohdaten).
+**Lesen:** `dty_tdms_reader` unterscheidet TrippleT-.h5 (`measure_file.is_measure_file`) von Garnsensor-P1-.h5 und TDMS; DTY/ATY-Ordner
+(`SIGNAL_SUFFIXES`, `trials_for`), Live `saved_runs`/`load_saved` (`_file_props`/`_file_axes`), Desktop-Batch DTY/ATY, Garnspiegel und Desktop-Inspector
+nehmen beide Formate. Alte TDMS (Sensoft + TrippleT) werden nie umgewandelt. `sensor_measure.write_tdms` bleibt (alte Aufrufer/Tests).
+**Neu berechnen:** `measure_file.reprofile(path, factor=|speed_m_min=)` rechnet das Profil immer aus der gemessenen Kurve (`*_orig`), Rohdaten bleiben;
+Web `GET /api/tdms-inspector/{id}/info`, `POST …/reprofile` (ab Recht Versuche bearbeiten), Leiste `ReprofileBar` im TDMS Inspector (Texte `ti.rp.*`).
+Tests: Desktop `test_measure_file.py`, Web `test_tdms_inspector.py::test_measure_file_compute_again`.
 **Düsenzeichnung als Kasten** (2026-11-26, nur Web, Nutzerwunsch): `app/jet_drawing.py` - `GET /api/jet-drawings?name=|jet=` (Bilder + PDFs aus
 `tblJetFile`/JetFiles, neueste zuerst, nur vorhandene Dateien), `GET /api/jet-drawings/file/{id}` (PNG/JPG/GIF/WEBP direkt, BMP/TIFF -> PNG, PDF ->
 erste Seite über `doc_render`). Sichtbar für JEDEN Angemeldeten (Nutzerentscheid 2026-11-26), Browser schickt nie Pfade. Report: in
