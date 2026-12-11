@@ -101,6 +101,12 @@ Umgebungsvariable + Lesen/Schreiben fürs Dienstkonto). Freischalten von dev/pro
 - Gebaute Version: `start.ps1` (ein Prozess, http://127.0.0.1:8000).
 - Gegen die PRODUKTIONS-DB: `start_prod.ps1` (baut das Frontend, ein Prozess, http://127.0.0.1:8010; alles Gespeicherte ist echt).
 - Tests Backend: im Ordner `backend/` `python -m pytest` (gegen dev_local; `test_move_real_roundtrip_restores` schreibt echt und stellt danach wieder her).
+- **dev_local = erfundene Daten** (seit 2026-12-11, Nutzerentscheid: keine echten/roten Daten mit Claude teilen): Struktur + Einstellungs-Tabellen
+  (Rechte, Status, Maschinen + `tblMachineFields`, Labormaschinen, DTY-Prozess, Smart-Chart-Achsen/-Vorlagen, Etiketten-Vorlagen, Requirement-Felder)
+  hat der Nutzer von Hand aus prod kopiert; alles andere erzeugt `tools/fake_data_seed.py` im Desktop-Repo (`status` / `apply [--size small|medium|large]` /
+  `reset --yes` / `apply --reset --yes`; nur dev_local, prüft den DB-Namen, fasst `CONFIG_TABLES` nie an). Werte folgen einem erfundenen Modell
+  (Knoten/m steigen mit Druck, Stabilität fällt mit Spannung) - für Jet Advisor/Report brauchbar, aber keine echten Zusammenhänge. Test-Logins + Passwort in
+  `C:\ttt\fake_seed_logins.txt` (nicht im Git). Nie echte prod-Daten nach dev_local kopieren oder danach fragen.
 - Läuft `start_dev.ps1` beim Nutzer, belegt es Port 8000/5173 – für eigene Tests einen anderen Port nehmen (z. B. 8001), nicht seinen Server beenden. Der `--reload` lädt Backend-Änderungen nicht immer zuverlässig neu → nach Backend-Änderungen dem Nutzer Neustart empfehlen.
 - Frontend prüfen: im Ordner `frontend/` `npm run build` (Typecheck + Build).
 - API-Doku: http://127.0.0.1:8000/api/docs

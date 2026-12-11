@@ -10,8 +10,12 @@ from ui import onboarding_catalog as cat
 
 
 def _client():
+    # any active superuser (dev_local holds invented users since 2026-12-11, no fixed name)
+    from db.connection import fetch_all
+    rows = fetch_all("SELECT u.UserName FROM tbluser u JOIN tblaccessright a ON a.ID = u.AccessRights "
+                     "WHERE u.Active = 1 AND a.AccessLevel >= 4 ORDER BY u.ID LIMIT 1")
     c = TestClient(app)
-    c.cookies.set(auth.COOKIE_NAME, auth.make_cookie("soj"))
+    c.cookies.set(auth.COOKIE_NAME, auth.make_cookie(rows[0]["UserName"]))
     return c
 
 

@@ -71,7 +71,10 @@ def test_move_denied_with_code(client, monkeypatch):
     monkeypatch.setattr(series_lists.bm, "check_move", lambda *a, **k: "owner_only")
     called = []
     monkeypatch.setattr(series_lists.bm, "update_backlog_status", lambda *a: called.append(a))
-    sid = so.backlog_rows(2)[0]["TrialSeriesID"]
+    rows = so.backlog_rows(2)
+    if not rows:
+        pytest.skip("no series In Progress on dev_local")
+    sid = rows[0]["TrialSeriesID"]
     r = client.post("/api/backlog/move", json={"series_id": sid, "to_status": 3})
     assert r.status_code == 403 and r.json()["code"] == "owner_only" and not called
 

@@ -49,6 +49,8 @@ def test_cells_match_shared_builders(client):
         assert [t["label"] for t in d["trials"]] == st.labels
         info = stb.jet_info_rows(st.trial_ids)
         for tab in d["tabs"]:
+            if tab["key"] == "jet_air":          # own view (build_jet_air), not one of LAB_TABS
+                continue
             lt = next(x for x in stb.LAB_TABS if x.key == tab["key"])
             p = lt.build(st)
             assert [r["title"] for r in tab["rows"]] == [t for t, _ in info] + p.row_titles
