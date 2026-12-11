@@ -109,7 +109,7 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
       if (!headSynced.current) {                // the server forgets the head on a restart: tell it the one of this browser
         headSynced.current = true;
         const want = loadHead();
-        if (want && want !== s.head && s.can_write && !BUSY.includes(s.state) && s.heads?.some((h) => h.key === want)) {
+        if (want && want !== s.head && s.heads.length > 1 && s.can_write && !BUSY.includes(s.state) && s.heads?.some((h) => h.key === want)) {
           try { setSt(await request<Status>("POST", "/api/garnsensor/head", { head: want })); } catch { /* shown on the next action */ }
         }
       }
@@ -199,14 +199,15 @@ export function GarnsensorPanel({ seriesId, onMeasured, free }: { seriesId?: num
     <div className="gs-panel">
       {!free && <p className="muted small">{t("gs.intro")}</p>}
       <div className="ms-form">
-        <label>{t("gs.head")}</label>
+        {/* head choice only when the server offers more than one (heads.HIDDEN: cross90 hidden since 2026-12-11) */}
+        {st.heads.length > 1 && <><label>{t("gs.head")}</label>
         <div>
           <select value={st.head} disabled={running || !!busy || !st.can_write} onChange={(e) => void chooseHead(e.target.value)}>
             {st.heads.map((h) => <option key={h.key} value={h.key}>{t(`gs.head.${h.key}`)}</option>)}
           </select>
           <div className="small muted">{t(`gs.headHint.${st.head}`)}</div>
           {headChanged && connected && <div className="small ms-warn">⚠ {t("gs.headChanged")}</div>}
-        </div>
+        </div></>}
         <label>{t("gs.device")}</label>
         {connected && st.device ? (
           <div className="ms-row">

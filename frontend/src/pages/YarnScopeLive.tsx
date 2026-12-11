@@ -402,7 +402,7 @@ export default function YarnScopeLive() {
             {useP1 && (<><label>Garnsensor P1</label>
               <div className="yl-p1box">
                 <div className="small">
-                  {p1Ready ? <b className="yl-ok">✓ {t("yl.p1Ready", { head: p1?.head ?? "" })}</b>
+                  {p1Ready ? <b className="yl-ok">✓ {t("yl.p1Ready")}</b>
                     : p1?.connected ? <span className="ms-warn">{t("yl.p1NoTara")}</span>
                     : <span className="ms-warn">{p1?.state === "unavailable" ? t("yl.p1Unavailable") : t("yl.p1NotConnected")}</span>}
                   {p1?.simulated && <span className="muted"> · {t("yl.p1Sim")}</span>}

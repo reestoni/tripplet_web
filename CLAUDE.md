@@ -633,7 +633,9 @@ NI-Job wie die freie Messung (`<Name>_sens_<…>.tdms`, nur DTY, ohne 2. Sensor)
 `progress(0, n)` direkt nach `task.start()`), startet `garnsensor_api.start_free_run` den P1 mit derselben Geschwindigkeit von Hand und Länge + 1.5 m
 (`<Name>_p1_<…>.h5`, Kontext `pair`). P1 nicht bereit -> Fehler vor dem Start (`check_free`); P1-Start scheitert -> NI-Abbruch (`p1_failed`); NI endet
 vorzeitig -> P1-Stopp. P1 vorher in der P1-Ansicht verbinden + Tara. Nichts in der DB. Test `test_sensor_api.py::test_inspector_measure_both_with_one_click`.
-**Sensorkopf wählen** (2026-12-09, Nutzerwunsch: zweiter Kopf mit 90°-Versatz in Arbeit): `ui/yarnscope/garnsensor/heads.py` (Desktop-Repo)
+**Sensorkopf wählen** (2026-12-09, Nutzerwunsch: zweiter Kopf mit 90°-Versatz in Arbeit; **seit 2026-12-11 ausgeblendet**, Nutzerentscheid:
+wird wahrscheinlich nicht gebaut - `heads.HIDDEN = {"cross90"}`: nicht in `listing()`, `/head` und `/connect` nehmen ihn nicht (`is_offered`), die Seite zeigt
+die Kopfwahl nur bei mehr als einem Kopf, keine Kopf-Anzeige in «Beide gleichzeitig»/Live, Karte in Fresh off the Spool entfernt; Code, Dateiformat und Tests bleiben): `ui/yarnscope/garnsensor/heads.py` (Desktop-Repo)
 - `inline` (bisheriger Kopf, gleiche Blickrichtung, 10 mm, A+B nach Rauschen gewichtet, Speed wie bisher) und `cross90` (zwei Blickrichtungen 90°
 versetzt bei ±45°, Vorgabe 20 mm, Durchmesser (A+B)/2 wie Sensoptic x/y - Maschinentest: eine Richtung allein ~117-120 Knoten/m CV ~50 %, erst das Mittel
 141/CV 19 %; Speed nur aus dem Knotenband 10-4 mm, Blöcke 0.5 s, Güte >= 0.30, nach dem Start nur ±15 % um den letzten Speed in Laufrichtung = gegen

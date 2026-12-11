@@ -140,7 +140,7 @@ def connect(body: ConnectBody, user: Dict[str, Any] = Depends(current_user)):
                 gdb.ensure_device(ident.get("serial", ""))
             except Exception:  # noqa: BLE001 - the device row is a convenience
                 pass
-        key = body.head if heads_mod.is_known(body.head) else s.head.key
+        key = body.head if heads_mod.is_offered(body.head) else s.head.key
         s.set_head(key, _head_calibration(s, key))
         return s.view()
     except dev_mod.DeviceError as e:
@@ -156,7 +156,7 @@ def choose_head(body: HeadBody, user: Dict[str, Any] = Depends(current_user)):
     """Which sensor head is mounted - applies from the next measurement on (tara + wire again after a change)."""
     if not ta.can_edit_trials(user):
         return _err(403, "read_only", "Write access required.")
-    if not heads_mod.is_known(body.head):
+    if not heads_mod.is_offered(body.head):          # hidden heads (heads.HIDDEN) are not offered either
         return _err(400, "bad_head", "Unknown sensor head.", head=str(body.head))
     s = sess_mod.session()
     try:

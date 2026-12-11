@@ -597,7 +597,6 @@ export function FreeMeasureDialog({ onClose, onMeasured }: { onClose: () => void
               : !p1.tara ? t("gs.bothP1NoTara")
                 : P1_BUSY.includes(p1.state) ? t("gs.bothP1Running", { m: (p1.run?.length_m ?? 0).toFixed(1) })
                   : t("gs.bothP1Ready", { serial: p1.device?.serial ?? "?" })}
-          {p1?.head && p1.state !== "disconnected" && <span className="muted"> · {t("gs.bothHead", { head: t(`gs.head.${p1.head}`) })}</span>}
           {p1?.simulated && <span className="gs-badge"> {t("gs.simulated")}</span>}
         </div>)}
       {!setup && !err && <p className="muted">{t("app.loading")}</p>}

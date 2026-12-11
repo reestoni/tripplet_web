@@ -204,10 +204,25 @@ def test_free_measurement_fixed_speed(env):
         assert abs(float(h["speed/v_m_s"][0]) * 60 - 300) < 0.01 and "v_measured_m_s" in h["speed"]
 
 
-def test_sensor_head_choice(env):
+def test_hidden_head_not_offered(env):
+    """cross90 is hidden (Nutzerentscheid 2026-12-11): not listed, not choosable, connect keeps the current head."""
+    c = _client()
+    s = c.get("/api/garnsensor/status").json()
+    assert [h["key"] for h in s["heads"]] == ["inline"]
+    assert c.post("/api/garnsensor/head", json={"head": "cross90"}).json()["code"] == "bad_head"
+    try:
+        v = c.post("/api/garnsensor/connect", json={"simulate": True, "head": "cross90"}).json()
+        assert v["head"] == "inline"
+    finally:
+        c.post("/api/garnsensor/disconnect")
+
+
+def test_sensor_head_choice(env, monkeypatch):
     """Sensor head (Nutzerwunsch 2026-12-09): chosen on the page, sent with connect or POST /head, written into the file,
     the evaluation combines (A + B) / 2 for the cross90 head."""
     import h5py
+    from ui.yarnscope.garnsensor import heads as heads_mod
+    monkeypatch.setattr(heads_mod, "HIDDEN", frozenset())       # the code of the hidden head still works
     ro, c = _client(0, 1), _client()
     s = c.get("/api/garnsensor/status").json()
     assert s["head"] == "inline" and {h["key"] for h in s["heads"]} == {"inline", "cross90"}
