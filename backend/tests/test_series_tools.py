@@ -193,7 +193,9 @@ def test_pdf_import_job_reports_progress(monkeypatch, tmp_path):
         on_pdf_start(0, paths[0]); on_pdf_end(0)
         cb, done = progress_for(paths[1])
         cb(2, 5)
-        seen.append(dict(series_tools._pdf_jobs[job_id]))
+        # the job of this test = the newest one (the variable job_id may not be set yet: the worker
+        # can run before the start request has returned - flaky under load)
+        seen.append(dict(list(series_tools._pdf_jobs.values())[-1]))
         done()
         return {"statimat": {"imported": 3}, "itemat": {"imported": 1}, "unknown": [], "message": "done text"}
     monkeypatch.setattr(series_tools.lpi, "import_auto", fake_auto)
