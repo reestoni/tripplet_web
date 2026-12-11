@@ -48,7 +48,20 @@ def setup(user: Dict[str, Any] = Depends(_feature)):
             "window_m": sl.WINDOW_M, "window_range": list(sl.WINDOW_RANGE), "speed_range": list(sm.SPEED_RANGE),
             "manual_dir": sm.MANUAL_DIR, "save_limit_m": sl.SAVE_LIMIT_M,
             "running": bool(cur and cur.state in ("running", "stopping")),
-            "default_distance_mm": DEFAULT_DISTANCE_MM, "zeros": _zeros(), "machines": _machines()}
+            "default_distance_mm": DEFAULT_DISTANCE_MM, "zeros": _zeros(), "machines": _machines(), "p1": _p1_status()}
+
+
+def _p1_status() -> Dict[str, Any]:
+    """Garnsensor P1 for the live page (2026-12-11): connected, tara, head - connect and tara in the P1 panel."""
+    try:
+        from ui.yarnscope.garnsensor import session as gs
+        g = gs.session()
+        cal = g.calibration
+        return {"state": g.state, "connected": g.state not in ("disconnected", "error") and g.dev is not None,
+                "tara": bool(g.tara), "head": g.head.key, "simulated": bool(g.simulated),
+                "uncalibrated": bool(cal.placeholder or cal.source == "ideal")}
+    except Exception:  # noqa: BLE001 - no h5py / no P1 package: the live page works without the P1
+        return {"state": "unavailable", "connected": False, "tara": False}
 
 
 def _machines():
@@ -96,6 +109,8 @@ class StartBody(BaseModel):
     name: str = "live"
     kind: str = "dty"
     machine_id: Optional[int] = None       # change log: its Machine Data fields (2026-11-25)
+    p1: bool = False                       # Garnsensor P1 as second source (2026-12-11), only with ONE box sensor
+    speed_source: str = "fixed"            # with the P1: "fixed" (typed) or "p1" (the P1's measured speed)
 
 
 @router.post("/start")
@@ -104,23 +119,38 @@ def start(body: StartBody, user: Dict[str, Any] = Depends(_feature)):
         return _err(403, "read_only", "Write access required.")
     if body.kind not in sm.KINDS:
         return _err(400, "bad_kind", "Unknown folder.")
+    p1_kw: Dict[str, Any] = {}
+    if body.p1:
+        if body.second or body.auto_speed:
+            return _err(400, "p1_one_sensor", "With the P1 only one sensor on the box.")
+        if body.speed_source not in ("fixed", "p1"):
+            return _err(400, "bad_speed_source", "Unknown speed source.")
+        from ui.yarnscope.garnsensor import session as gs
+        g = gs.session()
+        folder = None
+        if g.simulated:                       # the simulated P1 never writes to the file share
+            from app.garnsensor_api import sim_folder
+            folder = sim_folder()
+        p1_kw = {"p1_session": g, "p1_folder": folder, "speed_source": body.speed_source}
     try:
         p, p2 = _sensors(body)
-        s = sl.start(box=body.box, head_name=p["head"], connector=p["connector"], speed_m_min=body.speed,
+        s = sl.start(box=body.box, head_name=p["head"], connector=p["connector"],
+                     speed_m_min=None if p1_kw.get("speed_source") == "p1" else body.speed,
                      distance_mm=body.distance, window_m=body.window, save=body.save, name=body.name, kind=body.kind,
                      user={"id": user.get("id"), "username": user.get("username")}, auto_speed=body.auto_speed,
-                     machine_id=body.machine_id, **_second_kw(p2))
+                     machine_id=body.machine_id, **_second_kw(p2), **p1_kw)
     except sm.MeasureError as e:
         return _merr(e)
     return s.view()
 
 
 @router.get("/state")
-def state(since: int = 0, user: Dict[str, Any] = Depends(_feature)):
+def state(since: int = 0, ver: Optional[int] = None, user: Dict[str, Any] = Depends(_feature)):
+    """ver: also the rows changed after that version (a row of two sources is completed later)."""
     s = sl.current()
     if s is None:
         return {"state": "none", "rows": [], "n_rows": 0}
-    return s.view(max(0, since))
+    return s.view(max(0, since), ver)
 
 
 @router.post("/stop")

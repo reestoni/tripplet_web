@@ -11,23 +11,33 @@ import { useKeptZero, ZeroInfo, serverZero, type Kept, type Zero } from "../comp
    ui/yarnscope/sensor_live.py (desktop repo); the server talks to the box, so it must run on the laptop with the box.
    Bookmarks (Nutzerwunsch 2026-11-24): "Merken" keeps the last N m (default 100) on the server, no input while tuning;
    on a bookmark "Versuch anlegen" copies a template trial with jet / pressure / OF / speed and, only if ticked, saves
-   the bookmark as that trial's TDMS (ui/yarnscope/live_trial.py); "Als Datei" writes it to _manual. */
+   the bookmark as that trial's TDMS (ui/yarnscope/live_trial.py); "Als Datei" writes it to _manual.
+   Sensoptic + Garnsensor P1 side by side (Nutzerwunsch 2026-12-11): one box sensor and the P1 (USB) at the same time; the
+   P1 measures its own speed, the box sensor uses the typed speed or the P1's. Paired tiles box | P1 | difference for
+   knots/m and CV (window averages, no knot-by-knot comparison), difference chart, P1 speed. Rows are completed by the
+   slower source later -> the page polls with ver= and replaces changed rows. P1 values are not calibrated yet. */
 
 type Box = { name: string; product: string; serial: string };
 type Sensor = { key: string; head: string; connector: string; axes: number; title: string; date: string };
 type ErrJson = { code: string; detail: string; vars?: Record<string, string | number> };
 type Setup = { can_write: boolean; boxes: Box[]; box_error: ErrJson | null; sensors: Sensor[]; window_m: number;
   window_range: [number, number]; speed_range: [number, number]; manual_dir: string; save_limit_m: number; running: boolean; default_distance_mm?: number;
-  zeros?: Kept[]; machines?: { id: number; name: string }[] };
+  zeros?: Kept[]; machines?: { id: number; name: string }[]; p1?: P1Setup };
+type P1Setup = { state: string; connected: boolean; tara: boolean; head?: string; simulated?: boolean; uncalibrated?: boolean };
+type P1Live = { state: string; simulated: boolean; head: string; meters: number; speed: number | null; valid: number | null;
+  started: boolean; no_yarn: boolean; uncalibrated: boolean; error: string | null; file: string | null; save_stopped: boolean };
 type SensorRow = { fpm: number | null; cv: number | null; mean_um: number | null;
   /** thickness minus the empty value (2026-11-24): whole window, open (bulky) parts, knots - null without an empty value */
   d_um?: number | null; d_bulk?: number | null; d_knot?: number | null };
-type Row = { i: number; from_m: number; to_m: number; t: number; sensors: SensorRow[]; corr?: number | null;
-  delay_ms?: number | null; speed?: number | null; distance_from_speed_mm?: number | null };
-type Bookmark = { id: number; at: string; at_m: number; length_m: number; speed: number | null; sensors: SensorRow[];
+type Row = { i: number; from_m: number; to_m: number; t: number; sensors: (SensorRow | null)[]; corr?: number | null;
+  delay_ms?: number | null; speed?: number | null; distance_from_speed_mm?: number | null;
+  /** with the P1 (2026-12-11): its mean speed in this window; v = version of the row (completed later) */
+  p1_speed?: number | null; v?: number };
+type Bookmark = { id: number; at: string; at_m: number; length_m: number; speed: number | null; sensors: (SensorRow | null)[];
   label: string; trial: { series_id: number; vno: number; trial_id: number } | null; file: string | null };
 type View = { state: string; error: ErrJson | null; rows: Row[]; n_rows: number; meters?: number; seconds?: number;
-  speed?: number; window_m?: number; rate?: number; sensors?: { head: string; connector: string; axes: number }[];
+  speed?: number; window_m?: number; rate?: number; sensors?: { head: string; connector: string; axes: number; source?: string }[];
+  ver?: number; speed_source?: string; p1?: P1Live | null;
   distance_mm?: number | null; save?: boolean; save_stopped?: boolean; files?: string[]; name?: string; user?: string;
   bookmarks?: Bookmark[]; bookmark_range?: [number, number]; bookmark_m?: number;
   /** a saved run loaded again (2026-11-24): file, when it was measured, exact = rows from its side file */
@@ -53,13 +63,18 @@ type TResult = { trial_id: number; vno: number; series_id: number; file: string 
 const PREF = "tripplet.yarnscopeLive";
 type Prefs = { box?: string; sensor?: string; second?: string; distance?: string; speed?: string; window?: string;
   save?: boolean; name?: string; kind?: "dty" | "aty"; auto?: boolean; bmLen?: string; bmName?: string; bmSeries?: string;
-  machine?: string; span?: string; spanAll?: boolean };
+  machine?: string; span?: string; spanAll?: boolean; src?: "none" | "box" | "p1"; speedSrc?: "fixed" | "p1" };
 const loadPrefs = (): Prefs => { try { return JSON.parse(localStorage.getItem(PREF) || "{}"); } catch { return {}; } };
 const savePrefs = (p: Prefs) => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch { /* storage blocked */ } };
 const headLabel = (h: string) => { const p = h.split("_"); return p.length >= 3 ? `${p[0]} ${p[1]}-${p[2]}` : h; };
 const fmt = (v: number | null | undefined, d = 1) => (v == null ? "–" : v.toFixed(d));
 const num = (s: string) => Number(String(s).replace(",", "."));
 const COLORS = ["#1d983a", "#2a78d6"];
+const DIFF_COLORS = ["#c0392b", "#8e44ad"];
+/** difference P1 vs box in % of the box value */
+const diffPct = (a: number | null | undefined, b: number | null | undefined) =>
+  a == null || b == null || !Number.isFinite(a) || !Number.isFinite(b) || a === 0 ? null : (b - a) / Math.abs(a) * 100;
+const fmtPct = (v: number | null) => (v == null ? "–" : `${v > 0 ? "+" : ""}${v.toFixed(1)} %`);
 const vlabel = (vno: number) => `V${String(vno).padStart(3, "0")}`;
 
 export default function YarnScopeLive() {
@@ -76,6 +91,12 @@ export default function YarnScopeLive() {
   const [name, setName] = useState(prefs.current.name ?? "99999_live");
   const [kind, setKind] = useState<"dty" | "aty">(prefs.current.kind ?? "dty");
   const [auto, setAuto] = useState(prefs.current.auto ?? true);
+  // second source (2026-12-11): nothing, a second sensor on the box, or the Garnsensor P1
+  const [src, setSrc] = useState<"none" | "box" | "p1">(prefs.current.src ?? (prefs.current.second ? "box" : "none"));
+  const [speedSrc, setSpeedSrc] = useState<"fixed" | "p1">(prefs.current.speedSrc ?? "p1");
+  const [p1Busy, setP1Busy] = useState("");
+  const [p1Sim, setP1Sim] = useState(false);
+  const [p1Ports, setP1Ports] = useState<{ port: string }[]>([]);
   const [view, setView] = useState<View | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -122,30 +143,56 @@ export default function YarnScopeLive() {
     } catch (e) { if (alive.current) setErr(errMsg(e)); }
   };
   useEffect(() => { void loadSetup(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadP1 = async () => {
+    try {
+      const g = await request<{ simulation: boolean; ports?: { port: string }[] }>("GET", "/api/garnsensor/status");
+      if (alive.current) { setP1Sim(!!g.simulation); setP1Ports(g.ports ?? []); }
+    } catch { /* no P1 package */ }
+  };
+  useEffect(() => { if (src === "p1") void loadP1(); }, [src]);
+  /** connect / tara of the P1 right here (the same calls as the P1 panel of the measure window) */
+  const p1Call = async (what: "connect" | "sim" | "tara") => {
+    setP1Busy(what); setErr(null);
+    try {
+      let head: string | null = null;
+      try { head = localStorage.getItem("tripplet.garnsensor.head"); } catch { /* storage blocked */ }
+      if (what === "tara") await request("POST", "/api/garnsensor/tara");
+      else await request("POST", "/api/garnsensor/connect", { simulate: what === "sim", port: null, sim_yarn: true,
+        sim_speed: num(speed) || 600, head });
+      await loadSetup();
+    } catch (e) { setErr(errMsg(e)); } finally { if (alive.current) setP1Busy(""); }
+  };
 
   // poll the running session (also one started from another tab / by the desktop of the same server)
   const running = view?.state === "running" || view?.state === "stopping";
   const nRows = useRef(0);
+  const verRef = useRef<number | null>(null);
   const loadedRef = useRef(false);          // a saved run is shown: the live polling stays out of it
   const [loadOpen, setLoadOpen] = useState(false);
   const showLoaded = (v: View) => {
     loadedRef.current = true;
     setView(v); setRows(v.rows); nRows.current = v.rows.length; setBig(null); setBmMsg(null); setLoadOpen(false);
   };
-  const backToLive = () => { loadedRef.current = false; setView(null); setRows([]); nRows.current = 0; };
+  const backToLive = () => { loadedRef.current = false; setView(null); setRows([]); nRows.current = 0; verRef.current = null; };
   useEffect(() => {
     let stop = false;
     const tick = async () => {
       if (loadedRef.current) return;
       try {
-        const v = await request<View>("GET", `/api/yarnscope-live/state?since=${nRows.current}`);
+        const vq = verRef.current != null ? `&ver=${verRef.current}` : "";
+        const v = await request<View>("GET", `/api/yarnscope-live/state?since=${nRows.current}${vq}`);
         if (stop || !alive.current) return;
         if (v.state === "none") { setView(null); return; }
         setView(v);
+        if (v.ver != null) verRef.current = v.ver;
         if (v.rows.length) {
           setRows((cur) => {
+            // rows of two sources are completed later (2026-12-11): replace a known row, append a new one
+            const byI = new Map(v.rows.map((r) => [r.i, r]));
+            const next = cur.map((r) => byI.get(r.i) ?? r);
             const known = new Set(cur.map((r) => r.i));
-            const next = [...cur, ...v.rows.filter((r) => !known.has(r.i))];
+            next.push(...v.rows.filter((r) => !known.has(r.i)));
+            next.sort((a, b) => a.i - b.i);
             nRows.current = next.length ? next[next.length - 1].i + 1 : 0;
             return next;
           });
@@ -159,8 +206,12 @@ export default function YarnScopeLive() {
 
   const sens = setup?.sensors.find((x) => x.key === sensor);
   const others = (setup?.sensors ?? []).filter((x) => sens && x.connector !== sens.connector && x.head !== sens.head);
-  const sec = others.some((x) => x.key === second) ? second : "";
-  const autoOn = auto && !!sec && num(distance) > 0;       // TrippleT measures the speed itself
+  const useP1 = src === "p1";
+  const sec = !useP1 && src === "box" && others.some((x) => x.key === second) ? second : "";
+  const autoOn = !useP1 && auto && !!sec && num(distance) > 0;       // TrippleT measures the speed itself
+  const p1Speed = useP1 && speedSrc === "p1";                         // box sensor placed with the P1's speed
+  const p1 = setup?.p1;
+  const p1Ready = !!p1?.connected && !!p1?.tara;
   // empty value before the start (2026-11-24) - the same remembered value as the measure window
   const [zero, storeZero] = useKeptZero(setup?.zeros, box, sens as never, setup?.sensors.find((x) => x.key === sec) as never);
   const [zeroBusy, setZeroBusy] = useState(false);
@@ -174,17 +225,20 @@ export default function YarnScopeLive() {
     loadedRef.current = false;
     if (!setup) return;
     const [lo, hi] = setup.speed_range;
-    if (!autoOn && !(num(speed) >= lo && num(speed) <= hi)) { setErr(t("ms.err.bad_speed", { lo, hi })); return; }
+    if (!autoOn && !p1Speed && !(num(speed) >= lo && num(speed) <= hi)) { setErr(t("ms.err.bad_speed", { lo, hi })); return; }
+    if (useP1 && !p1Ready) { setErr(t("yl.err.p1_not_ready")); return; }
     const zNow = zero ?? await serverZero("/api/yarnscope-live/setup", box, sens, setup.sensors.find((x) => x.key === sec));
     if (!zNow && !window.confirm(t("yl.noZeroAsk"))) return;
-    prefs.current = { ...prefs.current, box, sensor, second, distance, speed, window: win, save, name, kind, auto, machine };
+    prefs.current = { ...prefs.current, box, sensor, second, distance, speed, window: win, save, name, kind, auto, machine, src, speedSrc };
     savePrefs(prefs.current);
     setBusy(true); setErr(null);
     try {
       const v = await request<View>("POST", "/api/yarnscope-live/start", { box, sensor, second: sec || undefined,
-        speed: autoOn ? undefined : num(speed), auto_speed: autoOn, distance: num(distance) > 0 ? num(distance) : undefined,
-        window: num(win) || 30, save, name: name.trim(), kind, machine_id: machine ? Number(machine) : undefined });
+        speed: autoOn || p1Speed ? undefined : num(speed), auto_speed: autoOn, distance: sec && num(distance) > 0 ? num(distance) : undefined,
+        window: num(win) || 30, save, name: name.trim(), kind, machine_id: machine ? Number(machine) : undefined,
+        p1: useP1, speed_source: useP1 ? speedSrc : undefined });
       nRows.current = 0;
+      verRef.current = null;
       setRows([]);
       setView(v);
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
@@ -221,7 +275,15 @@ export default function YarnScopeLive() {
   };
 
   const two = (view?.sensors?.length ?? 0) > 1;
+  const hasP1 = (view?.sensors ?? []).some((x) => x.source === "p1");
+  const pair = two && !hasP1;                 // two sensors on the box: delay, match, measured speed
   const last = rows[rows.length - 1];
+  /** newest values of sensor i (with the P1 the two sources finish a window at different times) */
+  const lastOf = (i: number): SensorRow | null => {
+    for (let k = rows.length - 1; k >= 0; k--) { const v = rows[k].sensors[i]; if (v) return v; }
+    return null;
+  };
+  const lastFull = useMemo(() => [...rows].reverse().find((r) => r.sensors.length > 1 && r.sensors.every(Boolean)) ?? null, [rows]);
   const spanM = Math.max(10, num(span) || 300);
   const endM = last?.to_m ?? 0;
   const fromM = spanAll ? -Infinity : endM - spanM;
@@ -246,6 +308,11 @@ export default function YarnScopeLive() {
       const mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2 * 1.15, Math.abs(v.reduce((a, b) => a + b, 0) / v.length) * rel);
       return [floor ? Math.max(floor[0], mid - half) : mid - half, mid + half];
     };
+    // difference chart: symmetric around 0, at least +-10 %
+    const symRange = (vals: (number | null)[]): [number, number] => {
+      const m = Math.max(10, ...vals.filter((x): x is number => x != null && Number.isFinite(x)).map((x) => Math.abs(x) * 1.15));
+      return [-m, m];
+    };
     const vline = (xv: number, color: string, dash: string) => ({ type: "line", x0: xv, x1: xv, yref: "paper", y0: 0, y1: 1,
       line: { color, width: 2, dash } });
     const bms = (view?.bookmarks ?? []).filter((b) => inSpan(b.at_m));
@@ -265,23 +332,31 @@ export default function YarnScopeLive() {
       title: { text: title, font: { size: 12 }, y: 0.97 }, showlegend: two, legend: { orientation: "h", y: -0.28, font: { size: 10 } },
       xaxis: { title: { text: "m", standoff: 2 }, ...(spanAll ? {} : { range: [Math.max(0, endM - spanM), endM] }) }, yaxis: yr ? { range: yr } : {}, shapes, annotations: notes });
     const names = (view?.sensors ?? []).map((s) => `${headLabel(s.head)} ${s.connector}`);
-    const fpm = rows.flatMap((r) => r.sensors.map((s) => s.fpm));
-    const cv = rows.flatMap((r) => r.sensors.map((s) => s.cv));
-    const sp = rows.map((r) => r.speed ?? null);
-    const dv = rows.flatMap((r) => r.sensors.flatMap((s) => [s.d_bulk, s.d_knot]));
+    const fpm = rows.flatMap((r) => r.sensors.map((s) => s?.fpm));
+    const cv = rows.flatMap((r) => r.sensors.map((s) => s?.cv));
+    const sp = rows.map((r) => (hasP1 ? r.p1_speed : r.speed) ?? null);
+    const dF = rows.map((r) => diffPct(r.sensors[0]?.fpm, r.sensors[1]?.fpm));
+    const dC = rows.map((r) => diffPct(r.sensors[0]?.cv, r.sensors[1]?.cv));
+    const dv = rows.flatMap((r) => r.sensors.flatMap((s) => [s?.d_bulk, s?.d_knot]));
     const hasD = dv.some((v) => v != null);
     const dline = (y: (number | null | undefined)[], i: number, nm: string, dash: boolean) =>
       ({ ...line(y, i, nm), line: { color: COLORS[i], width: 2, dash: dash ? "dot" : "solid" } });
     return [
       { data: names.map((nm, i) => line(rows.map((r) => r.sensors[i]?.fpm), i, nm)), layout: lay(t("yl.fpm"), range(fpm, 0.10)) },
       { data: names.map((nm, i) => line(rows.map((r) => r.sensors[i]?.cv), i, nm)), layout: lay(t("yl.cv"), range(cv, 0, [0, 40])) },
-      ...(two ? [{ data: [line(sp, 0, "m/min")], layout: { ...lay(t("yl.speed"), range(sp, 0.03)), showlegend: false } }] : []),
+      // P1 next to the box (2026-12-11): difference P1 vs box in % (knots/m, CV) around a zero line
+      ...(hasP1 ? [{ data: [{ ...line(dF, 0, t("yl.diffFpm")), line: { color: DIFF_COLORS[0], width: 2 } },
+        { ...line(dC, 1, t("yl.diffCv")), line: { color: DIFF_COLORS[1], width: 2, dash: "dot" } }],
+        layout: { ...lay(t("yl.diffTitle"), symRange([...dF, ...dC])), showlegend: true,
+          shapes: [...shapes, { type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: "#999", width: 1 } }] } }] : []),
+      ...(two ? [{ data: [{ ...line(sp, hasP1 ? 1 : 0, hasP1 ? "P1 m/min" : "m/min") }],
+        layout: { ...lay(hasP1 ? t("yl.p1SpeedTitle") : t("yl.speed"), range(sp, 0.03)), showlegend: false } }] : []),
       // thickness: open (bulky) parts solid, knots dotted, per sensor (2026-11-24)
       ...(hasD ? [{ data: names.flatMap((nm, i) => [dline(rows.map((r) => r.sensors[i]?.d_bulk), i, `${nm} ${t("yl.bulk")}`, false),
         dline(rows.map((r) => r.sensors[i]?.d_knot), i, `${nm} ${t("yl.knot")}`, true)]),
         layout: { ...lay(`${t("yl.thick")} µm`, range(dv, 0.05)), showlegend: true } }] : []),
     ];
-  }, [rows, view?.sensors, view?.bookmarks, view?.changes, view?.pauses, two, t, spanAll, spanM]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, view?.sensors, view?.bookmarks, view?.changes, view?.pauses, two, hasP1, t, spanAll, spanM]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lock = running || busy;
   return (
@@ -314,11 +389,45 @@ export default function YarnScopeLive() {
             <select value={sensor} onChange={(e) => setSensor(e.target.value)} disabled={lock}>
               {setup.sensors.map((s) => <option key={s.key} value={s.key}>{headLabel(s.head)} · {t(s.axes === 2 ? "ms.axes2" : "ms.axes1")} · {s.connector}</option>)}
             </select>
-            <label>{t("ms.second")}</label>
-            <select value={sec} onChange={(e) => setSecond(e.target.value)} disabled={lock || !others.length}>
-              <option value="">{t("ms.secondNone")}</option>
-              {others.map((s) => <option key={s.key} value={s.key}>{headLabel(s.head)} · {t(s.axes === 2 ? "ms.axes2" : "ms.axes1")} · {s.connector}</option>)}
+            <label>{t("yl.source2")}</label>
+            <select value={src} disabled={lock} aria-label={t("yl.source2")}
+              onChange={(e) => setSrc(e.target.value as "none" | "box" | "p1")}>
+              {(["none", "box", "p1"] as const).map((k) => <option key={k} value={k}>{t(`yl.src.${k}`)}</option>)}
             </select>
+            {src === "box" && (<><label>{t("ms.second")}</label>
+              <select value={sec} onChange={(e) => setSecond(e.target.value)} disabled={lock || !others.length}>
+                <option value="">{t("ms.secondNone")}</option>
+                {others.map((s) => <option key={s.key} value={s.key}>{headLabel(s.head)} · {t(s.axes === 2 ? "ms.axes2" : "ms.axes1")} · {s.connector}</option>)}
+              </select></>)}
+            {useP1 && (<><label>Garnsensor P1</label>
+              <div className="yl-p1box">
+                <div className="small">
+                  {p1Ready ? <b className="yl-ok">✓ {t("yl.p1Ready", { head: p1?.head ?? "" })}</b>
+                    : p1?.connected ? <span className="ms-warn">{t("yl.p1NoTara")}</span>
+                    : <span className="ms-warn">{p1?.state === "unavailable" ? t("yl.p1Unavailable") : t("yl.p1NotConnected")}</span>}
+                  {p1?.simulated && <span className="muted"> · {t("yl.p1Sim")}</span>}
+                  {p1?.uncalibrated && <span className="yl-uncal" title={t("yl.uncalTip")}> {t("yl.uncal")}</span>}
+                </div>
+                {!lock && setup.can_write && p1?.state !== "unavailable" && (<div className="ms-row">
+                  {!p1?.connected && <button className="btn-plain" disabled={!!p1Busy || !p1Ports.length}
+                    title={p1Ports.length ? "" : t("yl.p1NoPort")} onClick={() => void p1Call("connect")}>
+                    {p1Busy === "connect" ? t("gs.connecting") : t("gs.connect")}</button>}
+                  {!p1?.connected && p1Sim && <button className="btn-plain" disabled={!!p1Busy} onClick={() => void p1Call("sim")}>
+                    {t("gs.simConnect")}</button>}
+                  {p1?.connected && <button className="btn-plain" disabled={!!p1Busy} title={t("yl.p1TaraTip")}
+                    onClick={() => void p1Call("tara")}>{p1Busy === "tara" ? "…" : t(p1?.tara ? "yl.p1TaraAgain" : "yl.p1Tara")}</button>}
+                  <button className="btn-plain" title={t("ms.rescan")} disabled={!!p1Busy} onClick={() => { void loadSetup(); void loadP1(); }}>↻</button>
+                </div>)}
+              </div>
+              <label>{t("yl.boxSpeed")}</label>
+              <div>
+                <span className="jr-seg" role="group" aria-label={t("yl.boxSpeed")}>
+                  {(["p1", "fixed"] as const).map((k) => (
+                    <button key={k} className={speedSrc === k ? "on" : ""} aria-pressed={speedSrc === k} disabled={lock}
+                      onClick={() => setSpeedSrc(k)}>{t(`yl.speedSrc.${k}`)}</button>))}
+                </span>
+                <div className="muted small">{t(`yl.speedSrcHint.${speedSrc}`)}</div>
+              </div></>)}
             {sec && (<><label>{t("ms.distance")}</label>
               <div className="ms-row"><input type="text" inputMode="decimal" value={distance} disabled={lock} placeholder="–"
                 onChange={(e) => setDistance(e.target.value)} /> <span>mm</span></div></>)}
@@ -326,8 +435,9 @@ export default function YarnScopeLive() {
               <div className="ms-row"><input type="checkbox" checked={auto} disabled={lock} onChange={(e) => setAuto(e.target.checked)} />
                 <span className="muted small">{t("yl.autoHint")}</span></div></>)}
             <label>{t("ms.speed")}</label>
-            <div className="ms-row"><input type="text" inputMode="decimal" value={autoOn ? "" : speed} placeholder={autoOn ? t("yl.autoPh") : ""}
-              disabled={lock || autoOn} onChange={(e) => setSpeed(e.target.value)} /> <span>m/min</span></div>
+            <div className="ms-row"><input type="text" inputMode="decimal" value={autoOn || p1Speed ? "" : speed}
+              placeholder={autoOn ? t("yl.autoPh") : p1Speed ? t("yl.p1SpeedPh") : ""}
+              disabled={lock || autoOn || p1Speed} onChange={(e) => setSpeed(e.target.value)} /> <span>m/min</span></div>
             <label>{t("yl.window")}</label>
             <div className="ms-row"><input type="text" inputMode="decimal" value={win} disabled={lock} onChange={(e) => setWin(e.target.value)} /> <span>m</span></div>
             <label>{t("yl.save")}</label>
@@ -348,7 +458,7 @@ export default function YarnScopeLive() {
             <ZeroInfo zero={zero} />
           </div>)}
           <div className="modal-buttons">
-            {!running ? <button className="btn-green" disabled={!setup?.can_write || !box || !sens || busy} onClick={() => void start()}>▶ {t("yl.start")}</button>
+            {!running ? <button className="btn-green" disabled={!setup?.can_write || !box || !sens || busy || (useP1 && !p1Ready)} onClick={() => void start()}>▶ {t("yl.start")}</button>
               : <>
                 <button className="btn-plain" disabled={busy || view?.state === "stopping"} onClick={() => void pauseIt(!view?.paused)}>
                   {view?.paused ? `▶ ${t("yl.resume")}` : `⏸ ${t("yl.pause")}`}</button>
@@ -371,25 +481,65 @@ export default function YarnScopeLive() {
               {!!view.files?.length && <div>{t("yl.saved", { files: view.files.join(", ") })}</div>}
             </> : <span className="muted">{t("yl.idle")}</span>}
           </div>
+          {hasP1 && view?.p1 && (
+            <div className="yl-p1status small">
+              <b>P1</b> · {t(`yl.p1State.${view.p1.state}`)} · {fmt(view.p1.meters, 0)} m
+              {view.p1.speed != null && <> · {fmt(view.p1.speed, 1)} m/min</>}
+              {view.p1.valid != null && <> · {t("yl.p1Valid", { p: Math.round(view.p1.valid * 100) })}</>}
+              {view.p1.no_yarn && <span className="ms-warn"> · {t("yl.p1NoYarn")}</span>}
+              {view.state === "running" && !view.p1.started && <span className="muted"> · {t("yl.p1Waiting")}</span>}
+              {view.p1.simulated && <span className="muted"> · {t("yl.p1Sim")}</span>}
+              {view.p1.uncalibrated && <span className="yl-uncal" title={t("yl.uncalTip")}> {t("yl.uncal")}</span>}
+              {view.p1.error && <span className="ms-warn"> · {view.p1.error}</span>}
+            </div>)}
+          {hasP1 && (<div className="yl-tiles">
+            {(["fpm", "cv"] as const).map((key) => {
+              const a = lastFull?.sensors[0]?.[key], b = lastFull?.sensors[1]?.[key];
+              const s0 = view?.sensors?.[0];
+              return (
+                <div key={key} className="yl-tile yl-cmp">
+                  <div className="yl-tile-h">{key === "fpm" ? t("yl.fpm") : t("yl.cv")}{lastFull ? ` · ${lastFull.from_m}–${lastFull.to_m} m` : ""}</div>
+                  <div className="yl-cmp-row">
+                    <div style={{ borderColor: COLORS[0] }}><span className="small">{s0 ? headLabel(s0.head) : ""}</span>
+                      <b>{fmt(a, 1)}</b></div>
+                    <div style={{ borderColor: COLORS[1] }}><span className="small">P1</span><b>{fmt(b, 1)}</b></div>
+                    <div className="yl-cmp-d"><span className="small">Δ</span><b>{fmtPct(diffPct(a, b))}</b></div>
+                  </div>
+                  <div className="small muted">{key === "fpm" ? t("yl.fpmUnit") : "%"}</div>
+                </div>);
+            })}
+            <div className="yl-tile" style={{ borderColor: COLORS[1] }}>
+              <div className="yl-tile-h">{t("yl.p1SpeedTitle")}</div>
+              <div className="yl-big">{fmt(view?.p1?.speed ?? last?.p1_speed ?? null, 1)}<span> m/min</span></div>
+              <div className="small muted">{view?.speed_source === "p1" ? t("yl.speedSrcUsed.p1") : t("yl.speedSrcUsed.fixed", { v: fmt(view?.speed, 0) })}</div>
+            </div>
+          </div>)}
           <div className="yl-tiles">
-            {(view?.sensors ?? []).map((s, i) => [
+            {(view?.sensors ?? []).map((s, i) => hasP1 ? [
+              <div key={s.connector + "d"} className="yl-tile" style={{ borderColor: COLORS[i] }} title={t("yl.thickNote")}>
+                <div className="yl-tile-h">{headLabel(s.head)} · {s.connector} · {t(s.source === "p1" ? "yl.diam" : "yl.thick")}</div>
+                {lastOf(i)?.d_um != null ? (<>
+                  <div className="yl-big">{fmt(lastOf(i)!.d_um, 0)}<span> µm</span></div>
+                  <div className="small">{t("yl.bulk")} {fmt(lastOf(i)!.d_bulk, 0)} · {t("yl.knot")} {fmt(lastOf(i)!.d_knot, 0)} µm</div>
+                </>) : <div className="small muted">{rows.length && s.source !== "p1" ? t("yl.thickNoZero") : "–"}</div>}
+              </div>] : [
               <div key={s.connector + "f"} className="yl-tile" style={{ borderColor: COLORS[i] }}>
                 <div className="yl-tile-h">{headLabel(s.head)} · {s.connector} · {t("yl.fpm")}</div>
-                <div className="yl-big">{fmt(last?.sensors[i]?.fpm, 1)}<span> {t("yl.fpmUnit")}</span></div>
+                <div className="yl-big">{fmt(lastOf(i)?.fpm, 1)}<span> {t("yl.fpmUnit")}</span></div>
               </div>,
               // CV is important for the user (2026-11-24): its own card, as large as knots/m
               <div key={s.connector + "c"} className="yl-tile" style={{ borderColor: COLORS[i] }}>
                 <div className="yl-tile-h">{headLabel(s.head)} · {s.connector} · {t("yl.cv")}</div>
-                <div className="yl-big">{fmt(last?.sensors[i]?.cv, 1)}<span> %</span></div>
+                <div className="yl-big">{fmt(lastOf(i)?.cv, 1)}<span> %</span></div>
               </div>,
               <div key={s.connector + "d"} className="yl-tile" style={{ borderColor: COLORS[i] }} title={t("yl.thickNote")}>
                 <div className="yl-tile-h">{headLabel(s.head)} · {s.connector} · {t("yl.thick")}</div>
-                {last?.sensors[i]?.d_um != null ? (<>
-                  <div className="yl-big">{fmt(last.sensors[i].d_um, 0)}<span> µm</span></div>
-                  <div className="small">{t("yl.bulk")} {fmt(last.sensors[i].d_bulk, 0)} · {t("yl.knot")} {fmt(last.sensors[i].d_knot, 0)} µm</div>
+                {lastOf(i)?.d_um != null ? (<>
+                  <div className="yl-big">{fmt(lastOf(i)!.d_um, 0)}<span> µm</span></div>
+                  <div className="small">{t("yl.bulk")} {fmt(lastOf(i)!.d_bulk, 0)} · {t("yl.knot")} {fmt(lastOf(i)!.d_knot, 0)} µm</div>
                 </>) : <div className="small muted">{rows.length ? t("yl.thickNoZero") : "–"}</div>}
               </div>])}
-            {two && (<div className="yl-tile">
+            {pair && (<div className="yl-tile">
               <div className="yl-tile-h">{t("yl.speed")}</div>
               <div className="yl-big">{fmt(last?.speed, 1)}<span> m/min</span></div>
               <div className="small muted">{last?.delay_ms != null ? `${t("ms.pairDelay", { ms: last.delay_ms.toFixed(3) })} · ${t("ms.pairCorr", { c: last.corr ?? "–" })}` : t("yl.noMatch")}
@@ -412,11 +562,12 @@ export default function YarnScopeLive() {
               {!bookmarks.length ? <p className="muted small">{t("yl.bmNone")}</p> : (
                 <div className="yl-table-wrap"><table className="yl-table yl-bmtable">
                   <thead><tr><th>#</th><th>{t("yl.bmTime")}</th><th>{t("yl.bmAt")}</th><th>{t("yl.bmLen")}</th><th>{t("yl.fpmUnit")}</th>
-                    <th>CV %</th><th>m/min</th><th>{t("yl.bmResult")}</th><th /></tr></thead>
+                    <th>CV %</th>{hasP1 && <><th>P1 {t("yl.fpmUnit")}</th><th>P1 CV %</th></>}<th>m/min</th><th>{t("yl.bmResult")}</th><th /></tr></thead>
                   <tbody>{bookmarks.map((b) => (
                     <tr key={b.id} className={bmSel === b.id ? "on" : ""} onClick={() => setBmSel(b.id)}>
                       <td>📌{b.id}{b.label ? ` ${b.label}` : ""}</td><td>{b.at.slice(11, 16)}</td><td>{fmt(b.at_m, 0)}</td><td>{fmt(b.length_m, 0)} m</td>
-                      <td>{fmt(b.sensors[0]?.fpm, 1)}</td><td>{fmt(b.sensors[0]?.cv, 1)}</td><td>{fmt(b.speed, 1)}</td>
+                      <td>{fmt(b.sensors[0]?.fpm, 1)}</td><td>{fmt(b.sensors[0]?.cv, 1)}</td>
+                      {hasP1 && <><td>{fmt(b.sensors[1]?.fpm, 1)}</td><td>{fmt(b.sensors[1]?.cv, 1)}</td></>}<td>{fmt(b.speed, 1)}</td>
                       <td className="small">{b.trial ? `${b.trial.series_id} ${vlabel(b.trial.vno)}` : ""}{b.file ? ` · ${b.file}` : ""}</td>
                       <td className="yl-bmact">
                         <button className="btn-plain" disabled={!setup?.can_write || view?.state === "loaded"} onClick={(e) => { e.stopPropagation(); setDlg({ kind: "trial", bm: b }); }}>{t("yl.bmTrial")}</button>
@@ -474,15 +625,16 @@ export default function YarnScopeLive() {
           {rows.length > 0 && (
             <div className="yl-table-wrap"><table className="yl-table">
               <thead><tr><th>m</th>{(view?.sensors ?? []).map((s) => <th key={s.connector} colSpan={5}>{headLabel(s.head)} {s.connector}</th>)}
-                {two && <th>{t("yl.speed")}</th>}{two && <th>{t("yl.match")}</th>}</tr>
+                {hasP1 && <th colSpan={2}>Δ P1</th>}{two && <th>{t(hasP1 ? "yl.p1SpeedTitle" : "yl.speed")}</th>}{pair && <th>{t("yl.match")}</th>}</tr>
                 <tr><th />{(view?.sensors ?? []).map((s) => [<th key={s.connector + "f"}>{t("yl.fpmUnit")}</th>, <th key={s.connector + "c"}>CV %</th>,
                   <th key={s.connector + "d"}>{t("yl.thick")} µm</th>, <th key={s.connector + "b"}>{t("yl.bulk")}</th>, <th key={s.connector + "k"}>{t("yl.knot")}</th>])}
-                  {two && <th>m/min</th>}{two && <th />}</tr></thead>
+                  {hasP1 && <><th>{t("yl.fpmUnit")}</th><th>CV</th></>}{two && <th>m/min</th>}{pair && <th />}</tr></thead>
               <tbody>{[...rows].reverse().map((r) => (
                 <tr key={r.i}><td>{r.from_m}–{r.to_m}</td>
-                  {r.sensors.map((s, i) => [<td key={i + "f"}>{fmt(s.fpm, 1)}</td>, <td key={i + "c"}>{fmt(s.cv, 1)}</td>,
-                    <td key={i + "d"}>{fmt(s.d_um, 0)}</td>, <td key={i + "b"}>{fmt(s.d_bulk, 0)}</td>, <td key={i + "k"}>{fmt(s.d_knot, 0)}</td>])}
-                  {two && <td>{fmt(r.speed, 1)}</td>}{two && <td>{fmt(r.corr, 2)}</td>}</tr>))}</tbody>
+                  {r.sensors.map((s, i) => [<td key={i + "f"}>{fmt(s?.fpm, 1)}</td>, <td key={i + "c"}>{fmt(s?.cv, 1)}</td>,
+                    <td key={i + "d"}>{fmt(s?.d_um, 0)}</td>, <td key={i + "b"}>{fmt(s?.d_bulk, 0)}</td>, <td key={i + "k"}>{fmt(s?.d_knot, 0)}</td>])}
+                  {hasP1 && <><td>{fmtPct(diffPct(r.sensors[0]?.fpm, r.sensors[1]?.fpm))}</td><td>{fmtPct(diffPct(r.sensors[0]?.cv, r.sensors[1]?.cv))}</td></>}
+                  {two && <td>{fmt(hasP1 ? r.p1_speed : r.speed, 1)}</td>}{pair && <td>{fmt(r.corr, 2)}</td>}</tr>))}</tbody>
             </table></div>)}
         </div>
       </div>

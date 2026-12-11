@@ -12,6 +12,9 @@ from ui.yarnscope import sensor_measure as sm
 
 
 class StreamDaq(sm.Daq):
+    def __init__(self, pace=0.002):
+        self.pace = pace
+
     def boxes(self):
         return [{"name": "Dev2", "product": "USB-6211", "serial": "1A6A875", "simulated": True}]
 
@@ -27,7 +30,7 @@ class StreamDaq(sm.Daq):
             base = np.where((np.arange(k) // 12) % 2 == 0, 480.0, 700.0) + rng.normal(0, 10, k)
             on_chunk(np.array([(base - 10267.73) / -1458.12, (base - 10424.72) / -1480.20][:len(channels)]), actual)
             i += 1
-            time.sleep(0.002)
+            time.sleep(self.pace)
         return actual
 
 
@@ -228,3 +231,38 @@ def test_pause_and_change_log(env, monkeypatch):  # noqa: F811
         r = r["view"]
     assert [ch["items"][0]["old"] for ch in r["changes"]] == [None] and len(r["pauses"]) == 1
     assert r["machine"]["name"] == "RPR 3SDS"
+
+
+def test_live_with_p1(env, tmp_path, monkeypatch):  # noqa: F811
+    """Sensoptic on the box + simulated Garnsensor P1 (2026-12-11): setup shows the P1, start needs it connected with
+    tara, rows with both sensors, the box placed with the P1 speed, changed rows via ver=, the P1 file stays local."""
+    from app import garnsensor_api
+    from ui.yarnscope.garnsensor import session as gs
+    monkeypatch.setenv(garnsensor_api.SIM_ENV, str(tmp_path / "sim"))
+    gs.reset_session()
+    try:
+        sm.set_daq(StreamDaq(pace=0.2))                 # about real time, like the simulated P1
+        c = _client()
+        assert c.get("/api/yarnscope-live/setup").json()["p1"]["connected"] is False
+        body = {"box": "Dev2", "sensor": "PXL_3_121_W@C1", "window": 5, "save": True, "name": "99999_duo",
+                "p1": True, "speed_source": "p1"}
+        assert c.post("/api/yarnscope-live/start", json={**body, "second": "OBD_5_192_M@C2"}).json()["code"] == "p1_one_sensor"
+        assert c.post("/api/yarnscope-live/start", json=body).json()["code"] == "p1_not_ready"
+        c.post("/api/garnsensor/connect", json={"simulate": True, "sim_speed": 764})
+        c.post("/api/garnsensor/tara")
+        p = c.get("/api/yarnscope-live/setup").json()["p1"]
+        assert p["connected"] and p["tara"] and p["simulated"] and p["uncalibrated"]
+        v = c.post("/api/yarnscope-live/start", json=body).json()
+        assert v["state"] == "running" and v["speed_source"] == "p1" and v["sensors"][1]["source"] == "p1", v
+        full = lambda: [r for r in c.get("/api/yarnscope-live/state").json()["rows"] if all(r["sensors"])]
+        _wait(lambda: len(full()) >= 2)
+        r = full()[0]
+        assert r["speed"] > 600 and r["p1_speed"] > 600 and r["sensors"][1]["fpm"] > 0
+        ver = c.get("/api/yarnscope-live/state").json()["ver"]
+        assert all(x["v"] > ver for x in c.get(f"/api/yarnscope-live/state?since=100000&ver={ver}").json()["rows"])
+        v = c.post("/api/yarnscope-live/stop").json()
+        assert v["state"] == "done" and v["files"][-1].startswith("99999_duo_p1_") and v["p1"]["file"]
+        assert list((tmp_path / "sim" / sm.MANUAL_DIR).glob("99999_duo_p1_*.h5"))
+        assert not list((env.dty / sm.MANUAL_DIR).glob("*.h5"))      # never next to the real files
+    finally:
+        gs.reset_session()

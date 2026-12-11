@@ -431,6 +431,8 @@ html[data-blueprint] .srq-pill.bad { background: #662222; color: #db7575; }
 html[data-blueprint] .srq-stamp { color: #94afcc; }
 html[data-blueprint] .srq-pending td { background: #3f2162; border-bottom: 1px solid #3b235c; }
 html[data-blueprint] .srq-version.proposed { border-color: #412767; }
+html[data-blueprint] .yl-ok { color: #6de389; }
+html[data-blueprint] .yl-uncal { background: #6b5a24; color: #f1da83; border: 1px solid #78662e; }
 
 /* ---- dark twins of theme-modern.css ---- */
 html[data-theme="modern"][data-blueprint] ::-webkit-scrollbar-thumb { background: #4e5a6c; }

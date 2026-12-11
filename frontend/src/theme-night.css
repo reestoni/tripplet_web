@@ -431,6 +431,8 @@ html[data-night] .srq-pill.bad { background: #411616; color: #db7575; }
 html[data-night] .srq-stamp { color: #a6adb9; }
 html[data-night] .srq-pending td { background: #28153e; border-bottom: 1px solid #3b235c; }
 html[data-night] .srq-version.proposed { border-color: #412767; }
+html[data-night] .yl-ok { color: #6de389; }
+html[data-night] .yl-uncal { background: #463b18; color: #f1da83; border: 1px solid #78662e; }
 
 /* ---- dark twins of theme-modern.css ---- */
 html[data-theme="modern"][data-night] ::-webkit-scrollbar-thumb { background: #3a4250; }

@@ -557,6 +557,21 @@ Knopf + Maschine + Protokoll-Tabelle in `sensor_live_window.py`, `ChangeDialog`.
 `tripplet.yarnscopeLive` `spanAll`/`span`, Vorgabe alles bzw. 300 m, gilt auch für geladene Läufe; nur Diagramme, Tabelle zeigt alles; x-Achse fest
 [Ende − N, Ende], Markierungen ausserhalb weg). Änderungen = kleines blaues ▼ oben (Text beim Darüberfahren, in voller Grösse zusätzlich als Text),
 feine gepunktete Linie.
+**Live: Sensoptic + Garnsensor P1 nebeneinander** (2026-12-11, nur Web + gemeinsame Logik, Nutzerwunsch: OBD 5.192 an der Box und P1
+mit altem Kopf "inline" gleichzeitig, nur Mittelwerte Knoten/m + CV pro Abschnitt, kein Knoten-für-Knoten-Vergleich). Formular "Zweite Quelle":
+keine / 2. Sensor an der Box / Garnsensor P1 (localStorage `src`); P1 verbinden (echt oder simuliert in dev_local) + Tara direkt dort
+(`/api/garnsensor/connect|tara`). Geschwindigkeit des Box-Sensors (`speedSrc`): "fest" (eingetippt) oder "vom P1" (Box liest mit fester Frequenz,
+jede Sekunde mit `est.speed_m_min()` des P1 auf 0.25 mm umgerechnet - Weg von Auto-Speed). Logik: `ui/yarnscope/garnsensor/live_profile.py`
+(`LiveProfile`: Rohdaten -> tau -> Durchmesser -> Lage über die Block-Geschwindigkeit, nacheilender Kanal bei pos − Abstand -> 0.2-mm-Raster,
+A+B wie die Datei-Auswertung; gegen `evaluation.evaluate` derselben Aufnahme gleiche Knoten/m und CV), `P1Session.start(path=None, stop_m=None,
+tap=…)` + `stop_recording()` (Abgriff im Lauf-Faden), `sensor_live.LiveSession(p1_session=, p1_folder=, speed_source=)`: Zeilen werden aus beiden
+Quellen pro Abschnittsnummer zusammengesetzt (`_merge_row`, Versionsnummer `v`; `view(since, ver)` liefert auch nachträglich ergänzte Zeilen,
+die Seite pollt mit `&ver=` und ersetzt Zeilen), nach Pause beide bei der höheren Nummer weiter; `sensor_values(y, offset, step_mm)` (P1: 0.2 mm,
+Offset 0). Datei: Box-TDMS wie bisher + `<Name>_p1_<JJJJMMTT_HHMMSS>.h5` in `_manual` (simuliert -> `sim_folder()`), Merk-Zeilen mit P1-Werten
+(eigener Ringpuffer), Zusatzdatei mit `p1`/`speed_source`. Nur EIN Box-Sensor zusammen mit dem P1 (`p1_one_sensor`). Seite: Vergleichskacheln
+Box | P1 | Δ % (letzte vollständige Zeile), Durchmesser-Kachel P1, P1-Geschwindigkeit, Statuszeile P1, Differenz-Diagramm (symmetrisch, mind. ±10 %),
+Abzeichen "nicht kalibriert" (Draht fehlt). Mit echter Hardware noch NICHT geprüft. Tests: Desktop `test_sensor_live.py::test_live_with_garnsensor_p1`,
+Web `test_sensor_live_api.py::test_live_with_p1`.
 **Düsenzeichnung als Kasten** (2026-11-26, nur Web, Nutzerwunsch): `app/jet_drawing.py` - `GET /api/jet-drawings?name=|jet=` (Bilder + PDFs aus
 `tblJetFile`/JetFiles, neueste zuerst, nur vorhandene Dateien), `GET /api/jet-drawings/file/{id}` (PNG/JPG/GIF/WEBP direkt, BMP/TIFF -> PNG, PDF ->
 erste Seite über `doc_render`). Sichtbar für JEDEN Angemeldeten (Nutzerentscheid 2026-11-26), Browser schickt nie Pfade. Report: in

@@ -1923,3 +1923,15 @@ tr.rq-review td:first-child { box-shadow: inset 4px 0 0 #e0a800; }
 .rqh-srq { margin-top: 12px; font-size: 13.5px; }
 .rqh-srq h3 { margin: 0 0 6px; font-size: 15px; }
 .rqh-srq ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; }
+
+/* YarnScope Live with the Garnsensor P1 (2026-12-11): source switch, P1 box, paired tiles box | P1 | difference */
+.yl-p1box { display: flex; flex-direction: column; gap: 4px; }
+.yl-ok { color: #1d983a; }
+.yl-uncal { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: #fff3cd; color: #8a6d00; border: 1px solid #e0c36a; }
+.yl-p1status { margin: 4px 0 8px; }
+.yl-cmp { flex: 2 1 300px; }
+.yl-cmp-row { display: flex; gap: 10px; }
+.yl-cmp-row > div { flex: 1; display: flex; flex-direction: column; border-left: 4px solid transparent; padding-left: 8px; }
+.yl-cmp-row b { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.yl-cmp-row .yl-cmp-d { border-left-color: #c0392b; }
+.yl-cmp-row .yl-cmp-d b { font-size: 20px; }
