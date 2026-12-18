@@ -611,6 +611,11 @@ beide Richtungen, Start nach 3 stimmigen Blöcken, Auto-Stopp bei 101.5 m), `eva
 Durchmesser nach), `session.py` (ein Gerät pro Prozess, Lauf-Thread, `view()` für die Seite). YarnScope liest `.h5` wie TDMS
 (`dty_tdms_reader` -> `evaluation.read_profile`, `dty_service.SIGNAL_SUFFIXES`, Längen in mm statt Punkten: `dty_analysis.pts_for_mm`/
 `min_seg_pts_for`); Stabilitätswerte (ML auf Sensoptic-Daten trainiert) aus P1-Dateien nur zum Vergleich (`_stab_compare`, nicht gespeichert).
+**Zählraster 0.25 mm** (2026-12-18, Nutzerentscheid): die .h5 behält 0.2 mm, YarnScope liest P1-Profile aber über
+`dty_analysis.to_count_grid` linear auf 0.25 mm (`dty_tdms_reader._p1_profile`, `sensor_live.sensor_values`/`thickness`, `p2_import`) -> Glättung 3 Punkte
+= 0.75 mm wie Sensoptic statt 5 Punkte = 1.0 mm (0.2 mm: 0.75 -> 4 -> ungerade 5); an den Paaren vom 09.12. +1.6-2.7 % Knoten. P2-Firmware v2.5 gleich
+(`COUNT_STEP_MM`/`COUNT_MIN_PTS`, `countPoints`/`countSource` in `evaluate.cpp`, im PC-Simulator = TrippleT). P1-Firmware rechnet nichts (nur Rohdaten).
+Firmware-Ordner des Nutzers: `C:\python\garnsensor\Garnsensor_P1_Firmware` und `…\Garnsensor_P2_Firmware` (seit 2026-12-18 beide dort).
 Web `app/garnsensor_api.py` (`/api/garnsensor/status|connect|disconnect|tara|start|stop|calibration/wire`, PUT `/calibration` nur Superuser),
 Datei `<Serie>_<V>_<JJJJMMTT_HHMMSS>.h5` im DTY-Ordner (vorhandene -> 409 `exists`, dann `_replaced`), danach Auswertung + `analyse_trial` +
 `save_analysis` + `db/garnsensor.save_measurement`. Frontend: Umschalter "Sensoptic (NI-Box) / Garnsensor P1" oben im Messfenster
